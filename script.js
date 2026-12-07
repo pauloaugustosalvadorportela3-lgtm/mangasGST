@@ -1,7 +1,7 @@
 
 /* ==========================================
    MANGASGST
-   Catálogo + Supabase + Volumes divididos
+   Catálogo + Supabase + Paginação automática
 ========================================== */
 
 // ==========================================
@@ -12,6 +12,8 @@ const SUPABASE_URL = "https://nrupuekyejolokhyffln.supabase.co";
 const SUPABASE_KEY = "sb_publishable_YirVPPQVVxNnrOvyloaiKQ_lTACszqI";
 const BUCKET = "mangas";
 
+const PAGE_SIZE = 100;
+
 // Pastas das obras
 const WORKS = {
   NANA: {
@@ -19,11 +21,19 @@ const WORKS = {
     author: "Ai Yazawa",
     folder: "NANA/"
   },
-INVENCIVEL: {
-  title: "Invencível",
-  author: "Robert Kirkman",
-  folder: "INVENCIVEL/"
-},
+
+  INVENCIVEL: {
+    title: "Invencível",
+    author: "Robert Kirkman",
+    folder: "INVENCIVEL/"
+  },
+
+  THE_AMAZING_SPIDERMAN: {
+    title: "The Amazing Spider-Man",
+    author: "Stan Lee e outros",
+    folder: "THE_AMAZING_SPIDERMAN/"
+  },
+
   VAGABOND: {
     title: "Vagabond",
     author: "Takehiko Inoue",
@@ -55,19 +65,13 @@ const catalogGrid = document.getElementById("catalogGrid");
 
 let activeWork = null;
 
-let workFiles = {
-  INVENCIVEL: [], 
-  NANA: [],
-  VAGABOND: [],
-  BERSERK: []
-};
+let workFiles = Object.fromEntries(
+  Object.keys(WORKS).map(key => [key, []])
+);
 
-let workVolumes = {
-  INVENCIVEL: [],
-  NANA: [],
-  VAGABOND: [],
-  BERSERK: []
-};
+let workVolumes = Object.fromEntries(
+  Object.keys(WORKS).map(key => [key, []])
+);
 
 // ==========================================
 // FUNÇÕES AUXILIARES
@@ -123,43 +127,68 @@ function getPartNumber(name) {
 
 // ==========================================
 // BUSCAR ARQUIVOS NO SUPABASE
+// COM PAGINAÇÃO AUTOMÁTICA
 // ==========================================
 
 async function listStorageFiles(prefix) {
-  const response = await fetch(
-    `${SUPABASE_URL}/storage/v1/object/list/${BUCKET}`,
-    {
-      method: "POST",
+  let allFiles = [];
+  let offset = 0;
 
-      headers: {
-        apikey: SUPABASE_KEY,
-        Authorization: `Bearer ${SUPABASE_KEY}`,
-        "Content-Type": "application/json"
-      },
+  while (true) {
+    const response = await fetch(
+      `${SUPABASE_URL}/storage/v1/object/list/${BUCKET}`,
+      {
+        method: "POST",
 
-      body: JSON.stringify({
-        prefix: prefix,
-        limit: 100,
-        offset: 0,
-        sortBy: {
-          column: "name",
-          order: "asc"
-        }
-      })
-    }
-  );
+        headers: {
+          apikey: SUPABASE_KEY,
+          Authorization: `Bearer ${SUPABASE_KEY}`,
+          "Content-Type": "application/json"
+        },
 
-  if (!response.ok) {
-    throw new Error(
-      `Erro ao acessar ${prefix}: ${response.status}`
+        body: JSON.stringify({
+          prefix: prefix,
+          limit: PAGE_SIZE,
+          offset: offset,
+          sortBy: {
+            column: "name",
+            order: "asc"
+          }
+        })
+      }
     );
+
+    if (!response.ok) {
+      throw new Error(
+        `Erro ao acessar ${prefix}: ${response.status}`
+      );
+    }
+
+    const files = await response.json();
+
+    console.log(
+      `Lote encontrado em ${prefix}:`,
+      files.length,
+      "arquivos"
+    );
+
+    allFiles.push(...files);
+
+    // Se encontrou menos de 100, chegou ao final
+    if (files.length < PAGE_SIZE) {
+      break;
+    }
+
+    // Buscar o próximo lote
+    offset += PAGE_SIZE;
   }
 
-  const files = await response.json();
+  console.log(
+    `TOTAL ENCONTRADO EM ${prefix}:`,
+    allFiles.length
+  );
 
-  console.log("Arquivos encontrados em", prefix, files);
-
-  return files
+  return allFiles
     .filter(file =>
       file.name &&
       /\.pdf$/i.test(file.name)
@@ -191,6 +220,7 @@ function groupVolumes(files) {
         "Arquivo sem número de volume:",
         file.name
       );
+
       return;
     }
 
@@ -226,16 +256,16 @@ async function loadVolumes() {
     volumeGrid.innerHTML =
       "<p>Carregando biblioteca...</p>";
 
-    // Buscar todas as obras cadastradas
     const works = Object.keys(WORKS);
 
+    // Buscar todas as obras
     const results = await Promise.all(
       works.map(key =>
         listStorageFiles(WORKS[key].folder)
       )
     );
 
-    // Guardar e organizar os arquivos
+    // Organizar arquivos e volumes
     works.forEach((key, index) => {
       workFiles[key] = results[index];
 
@@ -243,7 +273,7 @@ async function loadVolumes() {
         results[index]
       );
 
-      // Atualizar contador de cada obra
+      // Atualizar contador individual
       const status = document.getElementById(
         `${key.toLowerCase()}Status`
       );
@@ -257,11 +287,12 @@ async function loadVolumes() {
         `${WORKS[key].title}:`,
         workVolumes[key]
       );
-       console.log(
-  "TOTAL DE PDFs:",
-  key,
-  workFiles[key].length
-);
+
+      console.log(
+        "TOTAL DE PDFs:",
+        key,
+        workFiles[key].length
+      );
     });
 
     // Atualizar contador geral
@@ -295,7 +326,6 @@ function openWork(work) {
 
   activeWork = work;
 
-  // Atualizar informações da obra
   workDetails.querySelector(
     ".work-information h2"
   ).textContent = selected.title;
@@ -306,11 +336,14 @@ function openWork(work) {
 
   // Sinopses
   const synopsis = {
-   INVENCIVEL:
-  "Mark Grayson tenta equilibrar sua vida comum com as responsabilidades de ser um super-herói.",
-     
     NANA:
       "Duas jovens com o mesmo nome se encontram em Tóquio e têm suas vidas conectadas pela música, amizade e escolhas pessoais.",
+
+    INVENCIVEL:
+      "Mark Grayson tenta equilibrar sua vida comum com as responsabilidades de ser um super-herói.",
+
+    THE_AMAZING_SPIDERMAN:
+      "Peter Parker enfrenta desafios pessoais enquanto protege Nova York como o Homem-Aranha.",
 
     VAGABOND:
       "Inspirado na vida do lendário espadachim Miyamoto Musashi, Vagabond acompanha uma jornada de amadurecimento e descoberta.",
@@ -321,7 +354,7 @@ function openWork(work) {
 
   workDetails.querySelector(
     ".work-synopsis"
-  ).textContent = synopsis[work];
+  ).textContent = synopsis[work] || "";
 
   workDetails.querySelector(
     ".work-cover-placeholder"
@@ -365,7 +398,7 @@ function renderVolumes() {
         <span>VOLUME</span>
 
         <strong>
-          ${String(volume.number).padStart(2, "0")}
+          ${String(volume.number).padStart(3, "0")}
         </strong>
       </div>
 
@@ -373,7 +406,7 @@ function renderVolumes() {
 
         <h3>
           ${escapeHTML(title)}
-          Vol. ${String(volume.number).padStart(2, "0")}
+          Vol. ${String(volume.number).padStart(3, "0")}
         </h3>
 
         <p>
@@ -441,15 +474,21 @@ document.getElementById("openBerserk")
     openWork("BERSERK");
   });
 
-
 document.getElementById("openNana")
   .addEventListener("click", () => {
     openWork("NANA");
   });
-   document.getElementById("openInvencivel")
+
+document.getElementById("openInvencivel")
   .addEventListener("click", () => {
     openWork("INVENCIVEL");
   });
+
+document.getElementById("openTheAmazingSpiderman")
+  .addEventListener("click", () => {
+    openWork("THE_AMAZING_SPIDERMAN");
+  });
+
 // ==========================================
 // VOLTAR AO CATÁLOGO
 // ==========================================
