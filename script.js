@@ -210,49 +210,47 @@ function groupVolumes(files) {
 // CARREGAR AS OBRAS
 // ==========================================
 
+
 async function loadVolumes() {
   try {
     volumeGrid.innerHTML =
       "<p>Carregando biblioteca...</p>";
 
-    const [vagabondFiles, berserkFiles] =
-      await Promise.all([
-        listStorageFiles(WORKS.VAGABOND.folder),
-        listStorageFiles(WORKS.BERSERK.folder)
-      ]);
+    // Buscar os arquivos de todas as obras
+    const works = Object.keys(WORKS);
 
-    // Guardar arquivos de cada obra
-    workFiles.VAGABOND = vagabondFiles;
-    workFiles.BERSERK = berserkFiles;
-
-    // Organizar volumes
-    workVolumes.VAGABOND =
-      groupVolumes(vagabondFiles);
-
-    workVolumes.BERSERK =
-      groupVolumes(berserkFiles);
-
-    // Atualizar contadores dos cards
-    document.getElementById("vagabondStatus").textContent =
-      `${workVolumes.VAGABOND.length} volumes disponíveis`;
-
-    document.getElementById("berserkStatus").textContent =
-      `${workVolumes.BERSERK.length} volumes disponíveis`;
-
-    // Atualizar contador do catálogo
-    libraryCount.textContent = "2 obras";
-
-    console.log(
-      "Vagabond:",
-      workVolumes.VAGABOND
+    const results = await Promise.all(
+      works.map(key =>
+        listStorageFiles(WORKS[key].folder)
+      )
     );
 
-    console.log(
-      "Berserk:",
-      workVolumes.BERSERK
-    );
+    // Guardar e organizar os arquivos
+    works.forEach((key, index) => {
+      workFiles[key] = results[index];
+      workVolumes[key] = groupVolumes(results[index]);
 
-    // Se uma coleção estiver aberta, atualizar
+      // Atualizar contador de cada obra
+      const status = document.getElementById(
+        `${key.toLowerCase()}Status`
+      );
+
+      if (status) {
+        status.textContent =
+          `${workVolumes[key].length} volumes disponíveis`;
+      }
+
+      console.log(
+        `${WORKS[key].title}:`,
+        workVolumes[key]
+      );
+    });
+
+    // Atualizar contador geral
+    libraryCount.textContent =
+      `${works.length} obras`;
+
+    // Atualizar coleção aberta
     if (activeWork) {
       renderVolumes();
     }
