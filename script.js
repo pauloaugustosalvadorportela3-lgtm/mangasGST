@@ -750,6 +750,29 @@ document.addEventListener("keydown", event => {
 });
 
 
+// ABRIR DETALHES DO BERSERK
+document.getElementById("openBerserk").addEventListener("click", () => {
+  activeWork = "BERSERK";
+
+  const details = document.getElementById("workDetails");
+
+  details.querySelector(".work-information h2").textContent = "Berserk";
+  details.querySelector(".work-information > p").textContent = "Kentaro Miura";
+
+  details.querySelector(".work-synopsis").textContent =
+    "A jornada de Guts em um mundo marcado por conflitos, mistérios e forças sobrenaturais.";
+
+  document.getElementById("volumeCount").textContent =
+    "Volumes de Berserk";
+
+  details.hidden = false;
+
+  details.scrollIntoView({
+    behavior: "smooth",
+    block: "start"
+  });
+});
+
 // ==========================================
 // INICIALIZAR SITE
 // ==========================================
