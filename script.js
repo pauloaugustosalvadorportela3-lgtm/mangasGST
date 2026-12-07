@@ -418,6 +418,10 @@ document.getElementById("openBerserk")
     openWork("BERSERK");
   });
 
+document.getElementById("openNana")
+  .addEventListener("click", () => {
+    openWork("NANA");
+  });
 // ==========================================
 // VOLTAR AO CATÁLOGO
 // ==========================================
