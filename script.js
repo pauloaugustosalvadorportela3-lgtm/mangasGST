@@ -257,6 +257,11 @@ async function loadVolumes() {
         `${WORKS[key].title}:`,
         workVolumes[key]
       );
+       console.log(
+  "TOTAL DE PDFs:",
+  key,
+  workFiles[key].length
+);
     });
 
     // Atualizar contador geral
