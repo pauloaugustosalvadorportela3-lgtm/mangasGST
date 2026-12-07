@@ -14,7 +14,7 @@ const BUCKET = "mangas";
 
 // Pastas das obras
 const WORKS = {
-   NANA: {
+NANA: {
   title: "NANA",
   author: "Ai Yazawa",
   folder: "NANA/"
