@@ -12,6 +12,21 @@ const SUPABASE_URL = "https://nrupuekyejolokhyffln.supabase.co";
 const SUPABASE_KEY = "sb_publishable_YirVPPQVVxNnrOvyloaiKQ_lTACszqI";
 const BUCKET = "mangas";
 
+// Pastas das obras
+const WORKS = {
+  VAGABOND: {
+    title: "Vagabond",
+    author: "Takehiko Inoue",
+    folder: "VAGABOND/"
+  },
+
+  BERSERK: {
+    title: "Berserk",
+    author: "Kentaro Miura",
+    folder: "BERSERK/"
+  }
+};
+
 // ==========================================
 // ELEMENTOS
 // ==========================================
@@ -54,6 +69,7 @@ function escapeHTML(text) {
   })[char]);
 }
 
+// Criar endereço público do PDF
 function getFileURL(filePath) {
   const encodedPath = filePath
     .split("/")
@@ -63,21 +79,31 @@ function getFileURL(filePath) {
   return `${SUPABASE_URL}/storage/v1/object/public/${BUCKET}/${encodedPath}`;
 }
 
-// Identificar número do volume
+// Identificar o número do volume
 function getVolumeNumber(name) {
-  const match = name.match(
-    /vol(?:ume)?[\s._-]*0*(\d+)|(?:^|[\s._-])0*(\d+)(?=[\s._-]*(?:parte|part|\.pdf|$))/i
+  const fileName = String(name);
+
+  // Primeiro tenta encontrar VOL.01 ou VOLUME 01
+  const volumeMatch = fileName.match(
+    /vol(?:ume)?[\s._-]*0*(\d+)/i
   );
 
-  if (!match) return 9999;
+  if (volumeMatch) {
+    return Number(volumeMatch[1]);
+  }
 
-  return Number(match[1] || match[2]);
+  // Se não houver VOL, pega o primeiro número do nome
+  const numberMatch = fileName.match(/(\d+)/);
+
+  return numberMatch
+    ? Number(numberMatch[1])
+    : 9999;
 }
 
-// Identificar número da parte
+// Identificar o número da parte
 function getPartNumber(name) {
-  const match = name.match(
-    /parte[\s._-]*0*(\d+)/i
+  const match = String(name).match(
+    /(?:parte|part)[\s._-]*0*(\d+)/i
   );
 
   return match ? Number(match[1]) : 1;
@@ -87,16 +113,18 @@ function getPartNumber(name) {
 // BUSCAR ARQUIVOS NO SUPABASE
 // ==========================================
 
-async function listStorageFiles(prefix = "") {
+async function listStorageFiles(prefix) {
   const response = await fetch(
     `${SUPABASE_URL}/storage/v1/object/list/${BUCKET}`,
     {
       method: "POST",
+
       headers: {
         apikey: SUPABASE_KEY,
         Authorization: `Bearer ${SUPABASE_KEY}`,
         "Content-Type": "application/json"
       },
+
       body: JSON.stringify({
         prefix: prefix,
         limit: 100,
@@ -111,16 +139,21 @@ async function listStorageFiles(prefix = "") {
 
   if (!response.ok) {
     throw new Error(
-      `Erro ao buscar arquivos: ${response.status}`
+      `Erro ao acessar ${prefix}: ${response.status}`
     );
   }
 
   const files = await response.json();
 
   return files
-    .filter(file => file.name && /\.pdf$/i.test(file.name))
+    .filter(file =>
+      file.name &&
+      /\.pdf$/i.test(file.name)
+    )
     .map(file => ({
       ...file,
+
+      // Evita repetir o nome da pasta no caminho
       path: file.name.startsWith(prefix)
         ? file.name
         : prefix + file.name
@@ -128,43 +161,48 @@ async function listStorageFiles(prefix = "") {
 }
 
 // ==========================================
-// ORGANIZAR VOLUMES E PARTES
+// AGRUPAR VOLUMES E PARTES
 // ==========================================
 
 function groupVolumes(files) {
   const groups = {};
 
   files.forEach(file => {
-    const volumeNumber = getVolumeNumber(file.name);
+    const number = getVolumeNumber(file.name);
 
-    if (volumeNumber === 9999) {
-      console.warn("Arquivo sem número de volume:", file.name);
+    if (number === 9999) {
+      console.warn(
+        "Arquivo sem número de volume:",
+        file.name
+      );
       return;
     }
 
-    if (!groups[volumeNumber]) {
-      groups[volumeNumber] = {
-        number: volumeNumber,
+    if (!groups[number]) {
+      groups[number] = {
+        number: number,
         parts: []
       };
     }
 
-    groups[volumeNumber].parts.push(file);
+    groups[number].parts.push(file);
   });
 
   return Object.values(groups)
     .map(volume => ({
       ...volume,
+
       parts: volume.parts.sort(
         (a, b) =>
-          getPartNumber(a.name) - getPartNumber(b.name)
+          getPartNumber(a.name) -
+          getPartNumber(b.name)
       )
     }))
     .sort((a, b) => a.number - b.number);
 }
 
 // ==========================================
-// CARREGAR AS DUAS OBRAS
+// CARREGAR AS OBRAS
 // ==========================================
 
 async function loadVolumes() {
@@ -174,75 +212,69 @@ async function loadVolumes() {
 
     const [vagabondFiles, berserkFiles] =
       await Promise.all([
-        listStorageFiles(""),
-        listStorageFiles("BERSERK/")
+        listStorageFiles(WORKS.VAGABOND.folder),
+        listStorageFiles(WORKS.BERSERK.folder)
       ]);
 
-    // Vagabond fica na raiz do bucket
+    // Guardar arquivos de cada obra
     workFiles.VAGABOND = vagabondFiles;
-
-    // Berserk fica dentro da pasta BERSERK
     workFiles.BERSERK = berserkFiles;
 
-    // Agrupar partes
+    // Organizar volumes
     workVolumes.VAGABOND =
-      groupVolumes(workFiles.VAGABOND);
+      groupVolumes(vagabondFiles);
 
     workVolumes.BERSERK =
-      groupVolumes(workFiles.BERSERK);
+      groupVolumes(berserkFiles);
 
-    // Atualizar contadores
+    // Atualizar contadores dos cards
     document.getElementById("vagabondStatus").textContent =
       `${workVolumes.VAGABOND.length} volumes disponíveis`;
 
     document.getElementById("berserkStatus").textContent =
       `${workVolumes.BERSERK.length} volumes disponíveis`;
 
+    // Atualizar contador do catálogo
     libraryCount.textContent = "2 obras";
 
-    console.log("Vagabond:", workVolumes.VAGABOND);
-    console.log("Berserk:", workVolumes.BERSERK);
+    console.log(
+      "Vagabond:",
+      workVolumes.VAGABOND
+    );
 
-    // Atualizar tela se uma obra já estiver aberta
+    console.log(
+      "Berserk:",
+      workVolumes.BERSERK
+    );
+
+    // Se uma coleção estiver aberta, atualizar
     if (activeWork) {
       renderVolumes();
     }
 
   } catch (error) {
-    console.error("Erro ao carregar biblioteca:", error);
+    console.error(
+      "Erro ao carregar biblioteca:",
+      error
+    );
 
     volumeGrid.innerHTML =
-      "<p>Não foi possível carregar os volumes. Confira a conexão com o Supabase.</p>";
+      "<p>Erro ao carregar os volumes. Verifique o Supabase.</p>";
   }
 }
 
 // ==========================================
-// ABRIR DETALHES DE UMA OBRA
+// ABRIR DETALHES DA OBRA
 // ==========================================
 
 function openWork(work) {
-  activeWork = work;
-
-  const information = {
-    VAGABOND: {
-      title: "Vagabond",
-      author: "Takehiko Inoue",
-      synopsis:
-        "Inspirado na vida do lendário espadachim Miyamoto Musashi, Vagabond acompanha uma jornada de amadurecimento e descoberta."
-    },
-
-    BERSERK: {
-      title: "Berserk",
-      author: "Kentaro Miura",
-      synopsis:
-        "A jornada de Guts em um mundo marcado por conflitos, mistérios e forças sobrenaturais."
-    }
-  };
-
-  const selected = information[work];
+  const selected = WORKS[work];
 
   if (!selected) return;
 
+  activeWork = work;
+
+  // Atualizar informações da obra
   workDetails.querySelector(
     ".work-information h2"
   ).textContent = selected.title;
@@ -251,9 +283,17 @@ function openWork(work) {
     ".work-information > p"
   ).textContent = selected.author;
 
+  const synopsis = {
+    VAGABOND:
+      "Inspirado na vida do lendário espadachim Miyamoto Musashi, Vagabond acompanha uma jornada de amadurecimento e descoberta.",
+
+    BERSERK:
+      "A jornada de Guts em um mundo marcado por conflitos, mistérios e forças sobrenaturais."
+  };
+
   workDetails.querySelector(
     ".work-synopsis"
-  ).textContent = selected.synopsis;
+  ).textContent = synopsis[work];
 
   workDetails.querySelector(
     ".work-cover-placeholder"
@@ -278,9 +318,7 @@ function renderVolumes() {
 
   const volumes = workVolumes[activeWork] || [];
 
-  const title = activeWork === "BERSERK"
-    ? "Berserk"
-    : "Vagabond";
+  const title = WORKS[activeWork].title;
 
   volumeCount.textContent =
     `${volumes.length} volumes disponíveis`;
@@ -288,6 +326,7 @@ function renderVolumes() {
   if (volumes.length === 0) {
     volumeGrid.innerHTML =
       "<p>Nenhum volume encontrado nesta coleção.</p>";
+
     return;
   }
 
@@ -296,6 +335,7 @@ function renderVolumes() {
 
       <div class="volume-cover">
         <span>VOLUME</span>
+
         <strong>
           ${String(volume.number).padStart(2, "0")}
         </strong>
@@ -309,12 +349,13 @@ function renderVolumes() {
         </h3>
 
         <p>
-          ${volume.parts.length} parte(s)
+          ${volume.parts.length}
+          ${volume.parts.length === 1 ? "parte" : "partes"}
         </p>
 
         <div class="volume-actions">
 
-          ${volume.parts.map((file, index) => `
+          ${volume.parts.map(file => `
             <div class="part-item">
 
               <a
@@ -353,6 +394,7 @@ function renderVolumes() {
 
         </div>
       </div>
+
     </article>
   `).join("");
 }
@@ -377,6 +419,7 @@ document.getElementById("openBerserk")
 
 document.getElementById("backToCatalog")
   .addEventListener("click", () => {
+
     workDetails.hidden = true;
     activeWork = null;
 
@@ -387,7 +430,7 @@ document.getElementById("backToCatalog")
   });
 
 // ==========================================
-// PESQUISA DO CATÁLOGO
+// PESQUISA
 // ==========================================
 
 function filterCatalog() {
@@ -403,12 +446,15 @@ function filterCatalog() {
     ? activeCategory.dataset.category
     : "all";
 
-  const cards = catalogGrid.querySelectorAll(".manga-card");
+  const cards = catalogGrid.querySelectorAll(
+    ".manga-card"
+  );
 
   let visibleCount = 0;
 
   cards.forEach(card => {
     const title = card.dataset.title.toLowerCase();
+
     const cardCategory = card.dataset.category;
 
     const matchesSearch = title.includes(search);
@@ -417,18 +463,24 @@ function filterCatalog() {
       category === "all" ||
       category === cardCategory;
 
-    const visible = matchesSearch && matchesCategory;
+    const visible =
+      matchesSearch && matchesCategory;
 
     card.hidden = !visible;
 
-    if (visible) visibleCount++;
+    if (visible) {
+      visibleCount++;
+    }
   });
 
   libraryCount.textContent =
     `${visibleCount} ${visibleCount === 1 ? "obra" : "obras"}`;
 }
 
-searchInput.addEventListener("input", filterCatalog);
+searchInput.addEventListener(
+  "input",
+  filterCatalog
+);
 
 // ==========================================
 // FILTROS DE CATEGORIA
@@ -436,10 +488,13 @@ searchInput.addEventListener("input", filterCatalog);
 
 document.querySelectorAll(".category-button")
   .forEach(button => {
+
     button.addEventListener("click", () => {
 
       document.querySelectorAll(".category-button")
-        .forEach(item => item.classList.remove("active"));
+        .forEach(item => {
+          item.classList.remove("active");
+        });
 
       button.classList.add("active");
 
@@ -451,23 +506,29 @@ document.querySelectorAll(".category-button")
 // MENU MOBILE
 // ==========================================
 
-const menuButton = document.getElementById("menuButton");
-const navigation = document.querySelector(".navigation");
+const menuButton =
+  document.getElementById("menuButton");
+
+const navigation =
+  document.querySelector(".navigation");
 
 if (menuButton && navigation) {
+
   menuButton.addEventListener("click", () => {
     navigation.classList.toggle("active");
   });
 
-  navigation.querySelectorAll("a").forEach(link => {
-    link.addEventListener("click", () => {
-      navigation.classList.remove("active");
+  navigation.querySelectorAll("a")
+    .forEach(link => {
+
+      link.addEventListener("click", () => {
+        navigation.classList.remove("active");
+      });
     });
-  });
 }
 
 // ==========================================
-// INICIALIZAR
+// INICIALIZAR SITE
 // ==========================================
 
 loadVolumes();
