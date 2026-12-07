@@ -14,6 +14,11 @@ const BUCKET = "mangas";
 
 // Pastas das obras
 const WORKS = {
+   NANA: {
+  title: "NANA",
+  author: "Ai Yazawa",
+  folder: "NANA/"
+},
   VAGABOND: {
     title: "Vagabond",
     author: "Takehiko Inoue",
