@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>Untitled</title>
+    <link rel="stylesheet" href="./style.css">
+
+  </head>
+    
+  <body>
+  <div class="app">
+
+  <!-- CABEÇALHO -->
+  <header class="header">
+    <a href="#" class="logo">
+      <span class="logo-icon">G</span>
+      <span>mangas<span class="logo-highlight">GST</span></span>
+    </a>
+
+    <nav class="navigation">
+      <a href="#inicio">Início</a>
+      <a href="#biblioteca">Biblioteca</a>
+      <a href="#sobre">Sobre</a>
+    </nav>
+
+    <button class="menu-button" id="menuButton" aria-label="Abrir menu">
+      ☰
+    </button>
+  </header>
+
+  <main>
+
+    <!-- APRESENTAÇÃO -->
+    <section class="hero" id="inicio">
+      <div class="hero-content">
+        <span class="eyebrow">SUA BIBLIOTECA DIGITAL</span>
+
+        <h1>Histórias que<br>merecem ser <span>lidas.</span></h1>
+
+        <p>
+          Explore mangás e histórias em quadrinhos
+          em um só lugar. Encontre sua próxima leitura.
+        </p>
+
+        <a href="#biblioteca" class="primary-button">
+          Explorar biblioteca
+          <span>→</span>
+        </a>
+      </div>
+
+      <div class="hero-decoration">
+        <div class="decoration-circle"></div>
+        <span class="decoration-text">READ<br>YOUR<br>STORY.</span>
+      </div>
+    </section>
+
+    <!-- PESQUISA -->
+    <section class="library-section" id="biblioteca">
+
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow">EXPLORE</span>
+          <h2>Sua biblioteca</h2>
+          <p>Descubra histórias e acompanhe suas coleções.</p>
+        </div>
+
+        <span class="library-count" id="libraryCount">
+          1 obra
+        </span>
+      </div>
+
+      <div class="search-area">
+        <span class="search-icon">⌕</span>
+        <input
+          type="search"
+          id="searchInput"
+          placeholder="Pesquisar mangás e HQs..."
+          aria-label="Pesquisar obras"
+        >
+      </div>
+
+      <!-- CATEGORIAS -->
+      <div class="category-list">
+        <button class="category-button active" data-category="all">
+          Todos
+        </button>
+
+        <button class="category-button" data-category="manga">
+          Mangás
+        </button>
+
+        <button class="category-button" data-category="hq">
+          HQs
+        </button>
+      </div>
+
+      <!-- CATÁLOGO -->
+      <div class="catalog-grid" id="catalogGrid">
+
+        <!-- VAGABOND -->
+        <article
+          class="manga-card"
+          data-title="Vagabond"
+          data-category="manga"
+        >
+          <div class="cover-container">
+            <div class="vagabond-cover">
+              <span class="cover-small">TAKEHIKO INOUE</span>
+              <span class="cover-title">VAGABOND</span>
+              <span class="cover-number">01</span>
+              <span class="cover-bottom">THE WAY OF THE SAMURAI</span>
+            </div>
+
+            <span class="cover-tag">MANGÁ</span>
+          </div>
+
+          <div class="card-content">
+            <div class="card-title-area">
+              <h3>Vagabond</h3>
+              <span class="card-year">1998</span>
+            </div>
+
+            <p class="card-author">Takehiko Inoue</p>
+
+            <p class="card-description">
+              A jornada de um jovem espadachim em busca
+              de força, propósito e autoconhecimento.
+            </p>
+
+            <div class="card-footer">
+              <span class="volume-status" id="vagabondStatus">
+                Carregando volumes...
+              </span>
+
+              <button
+                class="read-button"
+                id="openVagabond"
+                type="button"
+              >
+                Ver obra →
+              </button>
+            </div>
+          </div>
+        </article>
+
+      </div>
+
+      <!-- DETALHES DA OBRA -->
+      <section class="work-details" id="workDetails" hidden>
+
+        <button class="back-button" id="backToCatalog">
+          ← Voltar à biblioteca
+        </button>
+
+        <div class="work-header">
+          <div class="work-cover-placeholder">
+            VAGABOND
+          </div>
+
+          <div class="work-information">
+            <span class="eyebrow">MANGÁ</span>
+            <h2>Vagabond</h2>
+            <p>Takehiko Inoue</p>
+
+            <p class="work-synopsis">
+              Inspirado na vida do lendário espadachim
+              Miyamoto Musashi, Vagabond acompanha
+              uma jornada de amadurecimento e descoberta.
+            </p>
+
+            <span class="work-volume-count" id="volumeCount">
+              Buscando volumes...
+            </span>
+          </div>
+        </div>
+
+        <div class="volume-heading">
+          <div>
+            <span class="eyebrow">COLEÇÃO</span>
+            <h3>Volumes disponíveis</h3>
+          </div>
+        </div>
+
+        <div class="volume-grid" id="volumeGrid">
+          <p class="loading-message" id="loadingMessage">
+            Carregando volumes...
+          </p>
+        </div>
+
+        <p class="error-message" id="volumeError" hidden></p>
+
+      </section>
+
+    </section>
+
+    <!-- SOBRE -->
+    <section class="about-section" id="sobre">
+      <span class="eyebrow">SOBRE O PROJETO</span>
+      <h2>Mais histórias.<br><span>Mais possibilidades.</span></h2>
+
+      <p>
+        O mangasGST é um espaço dedicado à leitura,
+        organização e descoberta de mangás e histórias
+        em quadrinhos.
+      </p>
+    </section>
+
+  </main>
+  
+<!-- LEITOR DE PDF — MANGASGST -->
+
+<div class="reader-modal" id="readerModal" hidden>
+
+  <div class="reader-container">
+
+    <!-- CABEÇALHO -->
+    <div class="reader-header">
+      <div>
+        <span class="eyebrow">MANGASGST READER</span>
+        <h3 id="readerTitle">Vagabond</h3>
+        <p id="readerFileName">Volume selecionado</p>
+      </div>
+
+      <button
+        class="close-reader"
+        id="closeReader"
+        aria-label="Fechar leitor"
+      >
+        ✕
+      </button>
+    </div>
+
+    <!-- FERRAMENTAS -->
+    <div class="reader-toolbar">
+
+      <button id="prevPage" type="button">
+        ← Anterior
+      </button>
+
+      <div class="page-counter">
+        <input
+          type="number"
+          id="currentPage"
+          value="1"
+          min="1"
+        >
+        <span>/</span>
+        <span id="totalPages">--</span>
+      </div>
+
+      <button id="nextPage" type="button">
+        Próxima →
+      </button>
+
+    </div>
+
+    <!-- ZOOM E TELA CHEIA -->
+    <div class="reader-tools">
+
+      <button id="zoomOut" type="button">−</button>
+
+      <span id="zoomLevel">100%</span>
+
+      <button id="zoomIn" type="button">+</button>
+
+      <button id="fullscreenReader" type="button">
+        ⛶ Tela cheia
+      </button>
+<a
+  class="download-volume"
+  href="${getFileURL(file.name)}?download"
+  aria-label="Baixar PDF"
+  title="Baixar PDF"
+>
+  <svg viewBox="0 0 24 24" width="23" height="23"
+       fill="none" stroke="currentColor"
+       stroke-width="2.2" stroke-linecap="round"
+       stroke-linejoin="round">
+    <path d="M12 3v12"/>
+    <path d="m6 9 6 6 6-6"/>
+    <path d="M4 17v3h16v-3"/>
+  </svg>
+</a>
+
+    </div>
+
+    <!-- ÁREA DE LEITURA -->
+    <div class="reader-viewport" id="readerViewport">
+
+      <div id="readerLoading">
+        Preparando sua leitura...
+      </div>
+
+      <canvas id="readerCanvas"></canvas>
+
+    </div>
+
+    <!-- PROGRESSO -->
+    <div class="reader-progress-container">
+      <div
+        class="reader-progress"
+        id="readerProgress"
+      ></div>
+    </div>
+
+  </div>
+
+</div>
+
+  <!-- RODAPÉ -->
+  <footer class="footer">
+    <a href="#inicio" class="logo">
+      <span class="logo-icon">G</span>
+      <span>mangas<span class="logo-highlight">GST</span></span>
+    </a>
+
+    <p>Uma biblioteca de histórias e descobertas.</p>
+
+    <span class="copyright">
+      © 2026 mangasGST
+    </span>
+  </footer>
+
+</div>
+    <script  src="./script.js"></script>
+
+  </body>
+  
+</html>
