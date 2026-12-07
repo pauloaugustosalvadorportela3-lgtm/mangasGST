@@ -23,6 +23,7 @@ const downloadButton = document.getElementById("downloadButton");
 
 // ESTADO
 let mangaFiles = [];
+let activeWork = null;
 let currentPdf = null;
 let pdfLoadingTask = null;
 let currentVolume = null;
