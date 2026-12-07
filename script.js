@@ -98,53 +98,63 @@ function escapeHTML(text) {
 // CARREGAR VOLUMES
 // ==========================================
 
-async function loadVolumes() {
-  volumeGrid.innerHTML = "<p>Carregando volumes...</p>";
 
-  try {
-    const response = await fetch(
-      `${SUPABASE_URL}/storage/v1/object/list/${BUCKET}`,
-      {
-        method: "POST",
-        headers: {
-          apikey: SUPABASE_KEY,
-          Authorization: `Bearer ${SUPABASE_KEY}`,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          prefix: "",
-          limit: 100,
-          offset: 0,
-          sortBy: {
-            column: "name",
-            order: "asc"
-          }
-        })
-      }
-    );
-
-    if (!response.ok) {
-      throw new Error("Erro ao acessar o Supabase.");
+async function listStorageFiles(prefix = "") {
+  const response = await fetch(
+    `${SUPABASE_URL}/storage/v1/object/list/${BUCKET}`,
+    {
+      method: "POST",
+      headers: {
+        apikey: SUPABASE_KEY,
+        Authorization: `Bearer ${SUPABASE_KEY}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        prefix,
+        limit: 100,
+        offset: 0,
+        sortBy: {
+          column: "name",
+          order: "asc"
+        }
+      })
     }
+  );
 
-    const files = await response.json();
+  if (!response.ok) {
+    throw new Error("Erro ao buscar arquivos no Supabase.");
+  }
 
-    mangaFiles = files
-      .filter(file => file.name && /\.pdf$/i.test(file.name))
-      .sort((a, b) =>
-        getVolumeNumber(a.name) - getVolumeNumber(b.name)
-      );
+  const files = await response.json();
 
-    renderVolumes();
+  return files
+    .filter(file => file.name && /\.pdf$/i.test(file.name))
+    .map(file => ({
+      ...file,
+      path: prefix + file.name
+    }));
+}
+
+async function loadVolumes() {
+  try {
+    const [vagabondFiles, berserkFiles] = await Promise.all([
+      listStorageFiles(""),
+      listStorageFiles("BERSERK/")
+    ]);
+
+    document.getElementById("vagabondStatus").textContent =
+      `${vagabondFiles.length} arquivos disponíveis`;
+
+    document.getElementById("berserkStatus").textContent =
+      `${berserkFiles.length} arquivos disponíveis`;
+
+    console.log("Vagabond:", vagabondFiles);
+    console.log("Berserk:", berserkFiles);
 
   } catch (error) {
     console.error(error);
-
-    volumeGrid.innerHTML =
-      "<p>Erro ao carregar os volumes. Confira a chave e as permissões.</p>";
   }
 }
-
 
 // ==========================================
 // EXIBIR VOLUMES
