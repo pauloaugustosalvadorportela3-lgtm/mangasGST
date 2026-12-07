@@ -66,10 +66,12 @@ function getFileURL(filePath) {
 // Identificar número do volume
 function getVolumeNumber(name) {
   const match = name.match(
-    /vol(?:ume)?[\s._-]*0*(\d+)/i
+    /vol(?:ume)?[\s._-]*0*(\d+)|(?:^|[\s._-])0*(\d+)(?=[\s._-]*(?:parte|part|\.pdf|$))/i
   );
 
-  return match ? Number(match[1]) : 9999;
+  if (!match) return 9999;
+
+  return Number(match[1] || match[2]);
 }
 
 // Identificar número da parte
