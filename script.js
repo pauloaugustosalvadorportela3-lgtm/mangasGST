@@ -19,7 +19,11 @@ const WORKS = {
     author: "Ai Yazawa",
     folder: "NANA/"
   },
-
+INVENCIVEL: {
+  title: "Invencível",
+  author: "Robert Kirkman",
+  folder: "INVENCIVEL/"
+},
   VAGABOND: {
     title: "Vagabond",
     author: "Takehiko Inoue",
@@ -52,12 +56,14 @@ const catalogGrid = document.getElementById("catalogGrid");
 let activeWork = null;
 
 let workFiles = {
+  INVENCIVEL: [], 
   NANA: [],
   VAGABOND: [],
   BERSERK: []
 };
 
 let workVolumes = {
+  INVENCIVEL: [],
   NANA: [],
   VAGABOND: [],
   BERSERK: []
@@ -295,6 +301,9 @@ function openWork(work) {
 
   // Sinopses
   const synopsis = {
+   INVENCIVEL:
+  "Mark Grayson tenta equilibrar sua vida comum com as responsabilidades de ser um super-herói.",
+     
     NANA:
       "Duas jovens com o mesmo nome se encontram em Tóquio e têm suas vidas conectadas pela música, amizade e escolhas pessoais.",
 
@@ -427,11 +436,15 @@ document.getElementById("openBerserk")
     openWork("BERSERK");
   });
 
+
 document.getElementById("openNana")
   .addEventListener("click", () => {
     openWork("NANA");
   });
-
+   document.getElementById("openInvencivel")
+  .addEventListener("click", () => {
+    openWork("INVENCIVEL");
+  });
 // ==========================================
 // VOLTAR AO CATÁLOGO
 // ==========================================
