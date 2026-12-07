@@ -14,11 +14,12 @@ const BUCKET = "mangas";
 
 // Pastas das obras
 const WORKS = {
-NANA: {
-  title: "NANA",
-  author: "Ai Yazawa",
-  folder: "NANA/"
-},
+  NANA: {
+    title: "NANA",
+    author: "Ai Yazawa",
+    folder: "NANA/"
+  },
+
   VAGABOND: {
     title: "Vagabond",
     author: "Takehiko Inoue",
@@ -51,11 +52,13 @@ const catalogGrid = document.getElementById("catalogGrid");
 let activeWork = null;
 
 let workFiles = {
+  NANA: [],
   VAGABOND: [],
   BERSERK: []
 };
 
 let workVolumes = {
+  NANA: [],
   VAGABOND: [],
   BERSERK: []
 };
@@ -88,7 +91,6 @@ function getFileURL(filePath) {
 function getVolumeNumber(name) {
   const fileName = String(name);
 
-  // Primeiro tenta encontrar VOL.01 ou VOLUME 01
   const volumeMatch = fileName.match(
     /vol(?:ume)?[\s._-]*0*(\d+)/i
   );
@@ -97,7 +99,6 @@ function getVolumeNumber(name) {
     return Number(volumeMatch[1]);
   }
 
-  // Se não houver VOL, pega o primeiro número do nome
   const numberMatch = fileName.match(/(\d+)/);
 
   return numberMatch
@@ -150,19 +151,23 @@ async function listStorageFiles(prefix) {
 
   const files = await response.json();
 
+  console.log("Arquivos encontrados em", prefix, files);
+
   return files
     .filter(file =>
       file.name &&
       /\.pdf$/i.test(file.name)
     )
-    .map(file => ({
-      ...file,
-
-      // Evita repetir o nome da pasta no caminho
-      path: file.name.startsWith(prefix)
+    .map(file => {
+      const path = file.name.startsWith(prefix)
         ? file.name
-        : prefix + file.name
-    }));
+        : prefix + file.name;
+
+      return {
+        ...file,
+        path
+      };
+    });
 }
 
 // ==========================================
@@ -210,13 +215,12 @@ function groupVolumes(files) {
 // CARREGAR AS OBRAS
 // ==========================================
 
-
 async function loadVolumes() {
   try {
     volumeGrid.innerHTML =
       "<p>Carregando biblioteca...</p>";
 
-    // Buscar os arquivos de todas as obras
+    // Buscar todas as obras cadastradas
     const works = Object.keys(WORKS);
 
     const results = await Promise.all(
@@ -228,7 +232,10 @@ async function loadVolumes() {
     // Guardar e organizar os arquivos
     works.forEach((key, index) => {
       workFiles[key] = results[index];
-      workVolumes[key] = groupVolumes(results[index]);
+
+      workVolumes[key] = groupVolumes(
+        results[index]
+      );
 
       // Atualizar contador de cada obra
       const status = document.getElementById(
@@ -286,7 +293,11 @@ function openWork(work) {
     ".work-information > p"
   ).textContent = selected.author;
 
+  // Sinopses
   const synopsis = {
+    NANA:
+      "Duas jovens com o mesmo nome se encontram em Tóquio e têm suas vidas conectadas pela música, amizade e escolhas pessoais.",
+
     VAGABOND:
       "Inspirado na vida do lendário espadachim Miyamoto Musashi, Vagabond acompanha uma jornada de amadurecimento e descoberta.",
 
@@ -420,6 +431,7 @@ document.getElementById("openNana")
   .addEventListener("click", () => {
     openWork("NANA");
   });
+
 // ==========================================
 // VOLTAR AO CATÁLOGO
 // ==========================================
