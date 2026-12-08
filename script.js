@@ -1,47 +1,18 @@
 
-/* ==========================================
-   MANGASGST
-   Catálogo + Supabase + Paginação automática
-========================================== */
+import { Archive } from "https://esm.sh/libarchive.js@2.0.2";
 
 // ==========================================
-// DIAGNÓSTICO DA LIBARCHIVE
+// MANGASGST
+// Catálogo + Supabase + Paginação automática
 // ==========================================
 
-const diagnosticPanel = document.createElement("div");
+// Inicializar biblioteca de arquivos
+Archive.init({
+  workerUrl: "./vendor/libarchive/worker-bundle.js"
+});
 
-diagnosticPanel.style.cssText = `
-  position: fixed;
-  bottom: 15px;
-  left: 10px;
-  right: 10px;
-  z-index: 99999;
-  background: #101e2d;
-  color: #edf7ff;
-  padding: 16px;
-  border: 1px solid #21c58e;
-  border-radius: 12px;
-  font-family: sans-serif;
-  font-size: 14px;
-`;
-
-diagnosticPanel.innerHTML = `
-  <strong>DIAGNÓSTICO MANGASGST</strong>
-  <p>Script: <span style="color:#21c58e">Carregado</span></p>
-  <p>LibArchive: ${typeof window.Archive}</p>
-  <button id="closeDiagnostic"
-    style="padding:8px 14px; margin-top:5px;">
-    Fechar diagnóstico
-  </button>
-`;
-
-document.body.appendChild(diagnosticPanel);
-
-document
-  .getElementById("closeDiagnostic")
-  .addEventListener("click", () => {
-    diagnosticPanel.remove();
-  });
+console.log("MANGASGST: script carregado");
+console.log("LIBARCHIVE importada:", Archive);
 
 // ==========================================
 // CONFIGURAÇÃO SUPABASE
@@ -55,16 +26,18 @@ const PAGE_SIZE = 100;
 
 // Pastas das obras
 const WORKS = {
-   GUERRA_SECRETAS: {
-  title: "Guerra Secretas",
-  author: "Jim Shooter e Mike Zeck",
-  folder: "GUERRAS_SECRETAS/"
-},
-   BATMAN_ABSOLUTO: {
-  title: "Batman Absoluto",
-  author: "Scott Snyder e Nick Dragotta",
-  folder: "BATMAN_ABSOLUTO/"
-},
+  GUERRA_SECRETAS: {
+    title: "Guerra Secretas",
+    author: "Jim Shooter e Mike Zeck",
+    folder: "GUERRAS_SECRETAS/"
+  },
+
+  BATMAN_ABSOLUTO: {
+    title: "Batman Absoluto",
+    author: "Scott Snyder e Nick Dragotta",
+    folder: "BATMAN_ABSOLUTO/"
+  },
+
   NANA: {
     title: "NANA",
     author: "Ai Yazawa",
@@ -136,7 +109,7 @@ function escapeHTML(text) {
   })[char]);
 }
 
-// Criar endereço público do PDF
+// Criar endereço público do arquivo
 function getFileURL(filePath) {
   const encodedPath = filePath
     .split("/")
@@ -223,12 +196,10 @@ async function listStorageFiles(prefix) {
 
     allFiles.push(...files);
 
-    // Se encontrou menos de 100, chegou ao final
     if (files.length < PAGE_SIZE) {
       break;
     }
 
-    // Buscar o próximo lote
     offset += PAGE_SIZE;
   }
 
@@ -307,14 +278,12 @@ async function loadVolumes() {
 
     const works = Object.keys(WORKS);
 
-    // Buscar todas as obras
     const results = await Promise.all(
       works.map(key =>
         listStorageFiles(WORKS[key].folder)
       )
     );
 
-    // Organizar arquivos e volumes
     works.forEach((key, index) => {
       workFiles[key] = results[index];
 
@@ -322,7 +291,6 @@ async function loadVolumes() {
         results[index]
       );
 
-      // Atualizar contador individual
       const status = document.getElementById(
         `${key.toLowerCase()}Status`
       );
@@ -344,11 +312,9 @@ async function loadVolumes() {
       );
     });
 
-    // Atualizar contador geral
     libraryCount.textContent =
       `${works.length} obras`;
 
-    // Atualizar coleção aberta
     if (activeWork) {
       renderVolumes();
     }
@@ -383,13 +349,14 @@ function openWork(work) {
     ".work-information > p"
   ).textContent = selected.author;
 
-  // Sinopses
   const synopsis = {
-     
-     GUERRA_SECRETAS: "Quando heróis e vilões de diferentes realidades são transportados para o Mundo de Batalha, eles são obrigados a enfrentar conflitos que podem mudar o destino de todo o multiverso. Uma das histórias mais marcantes da Marvel.",
-     
-     BATMAN_ABSOLUTO: "Bruce Wayne vive em uma realidade alternativa, onde sua origem e seu caminho para se tornar o Batman são completamente diferentes. Nesta nova versão, ele enfrenta uma Gotham marcada pela violência e pela corrupção.",
-     
+
+    GUERRA_SECRETAS:
+      "Quando heróis e vilões de diferentes realidades são transportados para o Mundo de Batalha, eles são obrigados a enfrentar conflitos que podem mudar o destino de todo o multiverso. Uma das histórias mais marcantes da Marvel.",
+
+    BATMAN_ABSOLUTO:
+      "Bruce Wayne vive em uma realidade alternativa, onde sua origem e seu caminho para se tornar o Batman são completamente diferentes. Nesta nova versão, ele enfrenta uma Gotham marcada pela violência e pela corrupção.",
+
     NANA:
       "Duas jovens com o mesmo nome se encontram em Tóquio e têm suas vidas conectadas pela música, amizade e escolhas pessoais.",
 
@@ -542,13 +509,13 @@ document.getElementById("openTheAmazingSpiderman")
   .addEventListener("click", () => {
     openWork("THE_AMAZING_SPIDERMAN");
   });
-document
-  .getElementById("openBatmanAbsoluto")
+
+document.getElementById("openBatmanAbsoluto")
   .addEventListener("click", () => {
     openWork("BATMAN_ABSOLUTO");
   });
-document
-  .getElementById("openGuerraSecretas")
+
+document.getElementById("openGuerraSecretas")
   .addEventListener("click", () => {
     openWork("GUERRA_SECRETAS");
   });
