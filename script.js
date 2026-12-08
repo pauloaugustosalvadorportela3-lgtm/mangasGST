@@ -633,7 +633,59 @@ if (menuButton && navigation) {
       });
     });
 }
+// ==========================================
+// TESTE TEMPORÁRIO DE ARQUIVO CBR
+// ==========================================
 
+const cbrTestInput = document.getElementById("cbrTestFile");
+const cbrTestStatus = document.getElementById("cbrTestStatus");
+
+if (cbrTestInput && cbrTestStatus) {
+  cbrTestInput.addEventListener("change", async () => {
+    const file = cbrTestInput.files[0];
+
+    if (!file) return;
+
+    cbrTestStatus.textContent = "Abrindo arquivo...";
+
+    try {
+      console.log("Teste CBR iniciado:", file.name, file.size);
+
+      const archive = await Archive.open(file);
+
+      cbrTestStatus.textContent =
+        "Arquivo aberto! Verificando conteúdo...";
+
+      const entries = await archive.getFilesArray();
+
+      const nomes = entries.map(entry => {
+        return (entry.path || "") +
+          (entry.file?.name || "arquivo");
+      });
+
+      const imagens = nomes.filter(nome =>
+        /\.(jpg|jpeg|png|webp|gif)$/i.test(nome)
+      );
+
+      cbrTestStatus.innerHTML =
+        "✅ CBR aberto com sucesso!<br>" +
+        "Arquivos encontrados: " + entries.length + "<br>" +
+        "Imagens encontradas: " + imagens.length +
+        "<br><br>" +
+        imagens.slice(0, 5).join("<br>");
+
+      console.log("Conteúdo do CBR:", entries);
+      console.log("Imagens:", imagens);
+
+    } catch (error) {
+      console.error("Erro no teste CBR:", error);
+
+      cbrTestStatus.textContent =
+        "❌ Não foi possível abrir o CBR: " +
+        (error.message || error);
+    }
+  });
+}
 // ==========================================
 // INICIALIZAR SITE
 // ==========================================
