@@ -16,6 +16,11 @@ const PAGE_SIZE = 100;
 
 // Pastas das obras
 const WORKS = {
+   BATMAN_ABSOLUTO: {
+  title: "Batman Absoluto",
+  author: "Scott Snyder e Nick Dragotta",
+  folder: "BATMAN_ABSOLUTO/"
+},
   NANA: {
     title: "NANA",
     author: "Ai Yazawa",
@@ -336,6 +341,9 @@ function openWork(work) {
 
   // Sinopses
   const synopsis = {
+     
+     BATMAN_ABSOLUTO: "Bruce Wayne vive em uma realidade alternativa, onde sua origem e seu caminho para se tornar o Batman são completamente diferentes. Nesta nova versão, ele enfrenta uma Gotham marcada pela violência e pela corrupção.",
+     
     NANA:
       "Duas jovens com o mesmo nome se encontram em Tóquio e têm suas vidas conectadas pela música, amizade e escolhas pessoais.",
 
@@ -487,6 +495,11 @@ document.getElementById("openInvencivel")
 document.getElementById("openTheAmazingSpiderman")
   .addEventListener("click", () => {
     openWork("THE_AMAZING_SPIDERMAN");
+  });
+
+document.getElementById("openBatmanAbsoluto")
+  .addEventListener("click", () => {
+     openWork("BATMAN_ABSOLUTO")
   });
 
 // ==========================================
