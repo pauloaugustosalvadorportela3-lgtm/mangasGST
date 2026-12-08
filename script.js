@@ -17,9 +17,9 @@ const PAGE_SIZE = 100;
 // Pastas das obras
 const WORKS = {
    GUERRA_SECRETAS: {
-  title: "Guerra Secretas",
+  title: "Guerras Secretas",
   author: "Jim Shooter e Mike Zeck",
-  folder: "GUERRA_SECRETAS/"
+  folder: "GUERRAS_SECRETAS/"
 },
    BATMAN_ABSOLUTO: {
   title: "Batman Absoluto",
@@ -347,7 +347,7 @@ function openWork(work) {
   // Sinopses
   const synopsis = {
      
-     GUERRA_SECRETAS: "Quando heróis e vilões de diferentes realidades são transportados para o Mundo de Batalha, eles são obrigados a enfrentar conflitos que podem mudar o destino de todo o multiverso. Uma das histórias mais marcantes da Marvel.",
+     GUERRAS_SECRETAS: "Quando heróis e vilões de diferentes realidades são transportados para o Mundo de Batalha, eles são obrigados a enfrentar conflitos que podem mudar o destino de todo o multiverso. Uma das histórias mais marcantes da Marvel.",
      
      BATMAN_ABSOLUTO: "Bruce Wayne vive em uma realidade alternativa, onde sua origem e seu caminho para se tornar o Batman são completamente diferentes. Nesta nova versão, ele enfrenta uma Gotham marcada pela violência e pela corrupção.",
      
@@ -508,8 +508,7 @@ document
   .addEventListener("click", () => {
     openWork("BATMAN_ABSOLUTO");
   });
-document
-  .getElementById("openGuerrasSecretas")
+document.getElementById("openGuerrasSecretas")
   .addEventListener("click", () => {
     openWork("GUERRAS_SECRETAS");
   });
