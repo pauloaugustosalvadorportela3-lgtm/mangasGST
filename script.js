@@ -496,11 +496,9 @@ document.getElementById("openTheAmazingSpiderman")
   .addEventListener("click", () => {
     openWork("THE_AMAZING_SPIDERMAN");
   });
-
-document.getElementById("openBatmanAbsoluto")
-  .addEventListener("click", () => {
-     openWork("BATMAN_ABSOLUTO")
-  });
+document
+  .getElementById("openBatmanAbsoluto")
+  .addEventListener("click", () => openWork("BATMAN_ABSOLUTO"));
 
 // ==========================================
 // VOLTAR AO CATÁLOGO
