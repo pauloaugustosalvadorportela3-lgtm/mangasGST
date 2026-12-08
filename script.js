@@ -31,7 +31,12 @@ const WORKS = {
     author: "Jim Shooter e Mike Zeck",
     folder: "GUERRAS_SECRETAS/"
   },
-
+WATCHMEN: {
+    title: "Watchmen",
+    author: "Alan Moore e Dave Gibbons",
+    folder: "WATCHMEN/"
+  },
+  
   BATMAN_ABSOLUTO: {
     title: "Batman Absoluto",
     author: "Scott Snyder e Nick Dragotta",
@@ -350,7 +355,9 @@ function openWork(work) {
   ).textContent = selected.author;
 
   const synopsis = {
-
+    WATCHMEN:
+  "Em uma realidade alternativa onde super-heróis fazem parte da sociedade, o assassinato de um antigo vigilante leva um grupo de heróis a investigar uma conspiração que ameaça mudar o destino do mundo. Uma das graphic novels mais marcantes da história dos quadrinhos.",
+    
     GUERRA_SECRETAS:
       "Quando heróis e vilões de diferentes realidades são transportados para o Mundo de Batalha, eles são obrigados a enfrentar conflitos que podem mudar o destino de todo o multiverso. Uma das histórias mais marcantes da Marvel.",
 
@@ -488,6 +495,11 @@ function renderVolumes() {
 document.getElementById("openVagabond")
   .addEventListener("click", () => {
     openWork("VAGABOND");
+  });
+
+document.getElementById("openWatchmen")
+  .addEventListener("click", () => {
+    openWork("WATCHMEN");
   });
 
 document.getElementById("openBerserk")
