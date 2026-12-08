@@ -4,6 +4,13 @@
    Catálogo + Supabase + Paginação automática
 ========================================== */
 
+console.log("MANGASGST: script carregado");
+
+console.log(
+  "LIBARCHIVE disponível:",
+  typeof window.Archive
+);
+
 // ==========================================
 // CONFIGURAÇÃO SUPABASE
 // ==========================================
