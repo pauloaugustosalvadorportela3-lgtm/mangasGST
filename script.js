@@ -17,7 +17,7 @@ const PAGE_SIZE = 100;
 // Pastas das obras
 const WORKS = {
    GUERRA_SECRETAS: {
-  title: "Guerras Secretas",
+  title: "Guerra Secretas",
   author: "Jim Shooter e Mike Zeck",
   folder: "GUERRAS_SECRETAS/"
 },
@@ -508,9 +508,10 @@ document
   .addEventListener("click", () => {
     openWork("BATMAN_ABSOLUTO");
   });
-document.getElementById("openGuerrasSecretas")
+document
+  .getElementById("openGuerraSecretas")
   .addEventListener("click", () => {
-    openWork("GUERRAS_SECRETAS");
+    openWork("GUERRA_SECRETAS");
   });
 
 // ==========================================
