@@ -9,7 +9,7 @@ import { Archive } from "https://esm.sh/libarchive.js@2.0.2";
 // Inicializar biblioteca de arquivos
 
 Archive.init({
-  workerUrl: "https://cdn.jsdelivr.net/npm/libarchive.js@2.0.2/dist/worker-bundle.js"
+  workerUrl: "./vendor/libarchive/worker-bundle.js"
 });
 console.log("MANGASGST: script carregado");
 console.log("LIBARCHIVE importada:", Archive);
