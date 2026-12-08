@@ -667,27 +667,52 @@ if (cbrTestInput && cbrTestStatus) {
 
       cbrTestStatus.textContent =
         "Arquivo aberto! Verificando conteúdo...";
+const entries = await archive.getFilesArray();
 
-      const entries = await archive.getFilesArray();
+cbrTestStatus.textContent =
+  "Extraindo imagens do CBR...";
 
-      const nomes = entries.map(entry => {
-        return (entry.path || "") +
-          (entry.file?.name || "arquivo");
-      });
+const extracted = await archive.extractFiles();
 
-      const imagens = nomes.filter(nome =>
-        /\.(jpg|jpeg|png|webp|gif)$/i.test(nome)
+const extractedFiles = [];
+
+function collectFiles(value, path = "") {
+  if (value instanceof File) {
+    extractedFiles.push({
+      file: value,
+      path: path
+    });
+    return;
+  }
+
+  if (value && typeof value === "object") {
+    for (const [key, child] of Object.entries(value)) {
+      collectFiles(
+        child,
+        path ? `${path}/${key}` : key
       );
+    }
+  }
+}
 
-      cbrTestStatus.innerHTML =
-        "✅ CBR aberto com sucesso!<br>" +
-        "Arquivos encontrados: " + entries.length + "<br>" +
-        "Imagens encontradas: " + imagens.length +
-        "<br><br>" +
-        imagens.slice(0, 5).join("<br>");
+collectFiles(extracted);
 
-      console.log("Conteúdo do CBR:", entries);
-      console.log("Imagens:", imagens);
+const imagens = extractedFiles.filter(item =>
+  /\.(jpg|jpeg|png|webp|gif)$/i.test(item.path)
+);
+
+cbrTestStatus.innerHTML =
+  "✅ EXTRAÇÃO CONCLUÍDA!<br>" +
+  "Arquivos listados: " + entries.length + "<br>" +
+  "Arquivos extraídos: " + extractedFiles.length + "<br>" +
+  "Imagens extraídas: " + imagens.length +
+  "<br><br>" +
+  imagens.slice(0, 5).map(item =>
+    item.path.split("/").pop()
+  ).join("<br>");
+
+console.log("Arquivos extraídos:", extractedFiles);
+console.log("Imagens extraídas:", imagens);
 
     } catch (error) {
       console.error("Erro no teste CBR:", error);
