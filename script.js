@@ -4,12 +4,44 @@
    Catálogo + Supabase + Paginação automática
 ========================================== */
 
-console.log("MANGASGST: script carregado");
+// ==========================================
+// DIAGNÓSTICO DA LIBARCHIVE
+// ==========================================
 
-console.log(
-  "LIBARCHIVE disponível:",
-  typeof window.Archive
-);
+const diagnosticPanel = document.createElement("div");
+
+diagnosticPanel.style.cssText = `
+  position: fixed;
+  bottom: 15px;
+  left: 10px;
+  right: 10px;
+  z-index: 99999;
+  background: #101e2d;
+  color: #edf7ff;
+  padding: 16px;
+  border: 1px solid #21c58e;
+  border-radius: 12px;
+  font-family: sans-serif;
+  font-size: 14px;
+`;
+
+diagnosticPanel.innerHTML = `
+  <strong>DIAGNÓSTICO MANGASGST</strong>
+  <p>Script: <span style="color:#21c58e">Carregado</span></p>
+  <p>LibArchive: ${typeof window.Archive}</p>
+  <button id="closeDiagnostic"
+    style="padding:8px 14px; margin-top:5px;">
+    Fechar diagnóstico
+  </button>
+`;
+
+document.body.appendChild(diagnosticPanel);
+
+document
+  .getElementById("closeDiagnostic")
+  .addEventListener("click", () => {
+    diagnosticPanel.remove();
+  });
 
 // ==========================================
 // CONFIGURAÇÃO SUPABASE
