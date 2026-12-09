@@ -250,7 +250,7 @@ function groupVolumes(files) {
           getPartNumber(a.name) - getPartNumber(b.name);
 
         return difference ||
-          a.name.localeCompare(a.name, "pt-BR", { numeric: true });
+          a.name.localeCompare(b.name, "pt-BR", { numeric: true });
       })
     }))
     .sort((a, b) => a.number - b.number);
@@ -428,10 +428,6 @@ function openWork(work) {
 if (synopsisElement) {
   synopsisElement.textContent = selected.synopsis || "";
 }
-  
-  if (synopsisElement) {
-    synopsisElement.textContent = synopsis[work] || "";
-  }
 
   workDetails.hidden = false;
 
