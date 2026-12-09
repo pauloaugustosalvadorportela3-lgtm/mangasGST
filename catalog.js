@@ -11,6 +11,16 @@ export const CATALOG = [
   synopsis: "Uma nova fase sombria do Hulk, explorando o mistério por trás de sua imortalidade e os horrores que surgem quando a noite chega."
 },
   {
+  id: "SAGA_DA_FENIX_NEGRA",
+  title: "X-Men: A saga da Fênix Negra",
+  author: "Chris Claremont",
+  year: "1980",
+  folder: "SAGA_DA_FENIX_NEGRA",
+  category: "hq",
+  cover: "",
+  synopsis: "Jean Grey passa a enfrentar o poder extraordinário da Força Fênix. Enquanto sua força cresce, uma ameaça cósmica coloca em risco não apenas os X-Men, mas todo o universo."
+},
+  {
   id: "BATMAN_PIADA_MORTAL",
   title: "Batman: A Piada Mortal",
   author: "Alan Moore e Brian Bolland",
