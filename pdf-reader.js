@@ -34,15 +34,25 @@ const fullscreenButton = document.getElementById("pdfFullscreen");
 
 let pdfDocument = null;
 let loadingTask = null;
+
 let currentPage = 1;
 let totalPages = 0;
 let currentZoom = 1;
+
 let pageRenderToken = 0;
+let qualityRenderToken = 0;
+
+let qualityRenderTimer = null;
+let activeQualityTask = null;
 
 let pageWrapper = null;
 let pageCanvas = null;
+
 let baseWidth = 0;
 let baseHeight = 0;
+let baseScale = 1;
+
+let renderedQualityZoom = 1;
 
 let translateX = 0;
 let translateY = 0;
@@ -52,10 +62,13 @@ const activePointers = new Map();
 let swipeStart = null;
 let pinchStartDistance = 0;
 let pinchStartZoom = 1;
+
 let pinchAnchorX = 0;
 let pinchAnchorY = 0;
+
 let pinchBaseLeft = 0;
 let pinchBaseTop = 0;
+
 let isPinching = false;
 let panLastPoint = null;
 
@@ -76,25 +89,31 @@ nextButton.textContent = "›";
 nextButton.setAttribute("aria-label", "Próxima página");
 
 const pageCounter = document.createElement("span");
+
 pageCounter.style.color = "var(--text)";
 pageCounter.style.fontSize = "12px";
 pageCounter.style.minWidth = "65px";
 pageCounter.style.textAlign = "center";
 
-if (toolbar) {
+if (toolbar && zoomLevel) {
   toolbar.insertBefore(previousButton, toolbar.firstChild);
   toolbar.insertBefore(pageCounter, zoomLevel);
   toolbar.insertBefore(nextButton, zoomLevel);
 }
 
 function updateNavigation() {
-  pageCounter.textContent = `${currentPage} / ${totalPages}`;
+  if (pageCounter) {
+    pageCounter.textContent = `${currentPage} / ${totalPages}`;
+  }
 
   previousButton.disabled = currentPage <= 1;
   nextButton.disabled = currentPage >= totalPages;
 
-  previousButton.style.opacity = currentPage <= 1 ? "0.4" : "1";
-  nextButton.style.opacity = currentPage >= totalPages ? "0.4" : "1";
+  previousButton.style.opacity =
+    currentPage <= 1 ? "0.4" : "1";
+
+  nextButton.style.opacity =
+    currentPage >= totalPages ? "0.4" : "1";
 
   if (progress) {
     progress.style.width = totalPages
@@ -107,6 +126,16 @@ async function goToPage(number, direction = 0) {
   if (!pdfDocument || number < 1 || number > totalPages) return;
 
   currentPage = number;
+
+  qualityRenderToken++;
+  clearTimeout(qualityRenderTimer);
+
+  if (activeQualityTask) {
+    try {
+      activeQualityTask.cancel();
+    } catch (_) {}
+  }
+
   resetZoom();
 
   await renderCurrentPage(direction);
@@ -131,12 +160,14 @@ function applyTransform() {
     `translate3d(${translateX}px, ${translateY}px, 0) scale(${currentZoom})`;
 
   if (zoomLevel) {
-    zoomLevel.textContent = `${Math.round(currentZoom * 100)}%`;
+    zoomLevel.textContent =
+      `${Math.round(currentZoom * 100)}%`;
   }
 }
 
 function resetZoom() {
   currentZoom = 1;
+
   translateX = 0;
   translateY = 0;
 
@@ -150,14 +181,13 @@ function resetZoom() {
 
 function changeZoom(amount) {
   setZoom(currentZoom + amount);
+  scheduleQualityRender();
 }
 
 function setZoom(value, focalPoint = null) {
   if (!pageWrapper || !viewport) return;
 
   const nextZoom = Math.min(3, Math.max(1, value));
-
-  const viewportRect = viewport.getBoundingClientRect();
 
   const baseLeft = (viewport.clientWidth - baseWidth) / 2;
   const baseTop = (viewport.clientHeight - baseHeight) / 2;
@@ -180,8 +210,11 @@ function setZoom(value, focalPoint = null) {
 
   currentZoom = nextZoom;
 
-  translateX = anchor.x - baseLeft - imageX * currentZoom;
-  translateY = anchor.y - baseTop - imageY * currentZoom;
+  translateX =
+    anchor.x - baseLeft - imageX * currentZoom;
+
+  translateY =
+    anchor.y - baseTop - imageY * currentZoom;
 
   applyTransform();
 }
@@ -206,11 +239,13 @@ function beginPinch(points) {
   pinchStartDistance = distanceBetween(first, second);
   pinchStartZoom = currentZoom;
 
+  const rect = viewport.getBoundingClientRect();
+
   const middleX =
-    ((first.x + second.x) / 2) - viewport.getBoundingClientRect().left;
+    ((first.x + second.x) / 2) - rect.left;
 
   const middleY =
-    ((first.y + second.y) / 2) - viewport.getBoundingClientRect().top;
+    ((first.y + second.y) / 2) - rect.top;
 
   pinchBaseLeft = baseLeft;
   pinchBaseTop = baseTop;
@@ -243,7 +278,10 @@ function updatePinch(points) {
 
   currentZoom = Math.min(
     3,
-    Math.max(1, pinchStartZoom * distance / pinchStartDistance)
+    Math.max(
+      1,
+      pinchStartZoom * distance / pinchStartDistance
+    )
   );
 
   translateX =
@@ -263,11 +301,18 @@ function updatePinch(points) {
 function handlePointerDown(event) {
   if (modal.hidden || !pageWrapper) return;
 
-  if (event.pointerType === "mouse" && event.button !== 0) return;
+  if (
+    event.pointerType === "mouse" &&
+    event.button !== 0
+  ) {
+    return;
+  }
 
   event.preventDefault();
 
-  viewport.setPointerCapture(event.pointerId);
+  try {
+    viewport.setPointerCapture(event.pointerId);
+  } catch (_) {}
 
   activePointers.set(event.pointerId, {
     x: event.clientX,
@@ -290,7 +335,9 @@ function handlePointerDown(event) {
   }
 
   if (activePointers.size === 2) {
-    beginPinch(Array.from(activePointers.values()).slice(0, 2));
+    beginPinch(
+      Array.from(activePointers.values()).slice(0, 2)
+    );
   }
 }
 
@@ -305,7 +352,8 @@ function handlePointerMove(event) {
   });
 
   if (activePointers.size >= 2) {
-    const points = Array.from(activePointers.values()).slice(0, 2);
+    const points =
+      Array.from(activePointers.values()).slice(0, 2);
 
     if (!isPinching) beginPinch(points);
 
@@ -313,6 +361,7 @@ function handlePointerMove(event) {
     return;
   }
 
+  // Arrastar a página ampliada.
   if (currentZoom > 1.05 && panLastPoint) {
     translateX += event.clientX - panLastPoint.x;
     translateY += event.clientY - panLastPoint.y;
@@ -334,6 +383,7 @@ function handlePointerUp(event) {
 
   activePointers.delete(event.pointerId);
 
+  // Passagem lateral de páginas.
   if (
     wasSingle &&
     start &&
@@ -360,8 +410,12 @@ function handlePointerUp(event) {
     panLastPoint = null;
     isPinching = false;
     pinchStartDistance = 0;
+
+    scheduleQualityRender();
+
   } else if (activePointers.size === 1) {
-    const remaining = Array.from(activePointers.values())[0];
+    const remaining =
+      Array.from(activePointers.values())[0];
 
     panLastPoint = {
       x: remaining.x,
@@ -389,22 +443,32 @@ async function renderCurrentPage(direction = 0) {
   const token = ++pageRenderToken;
 
   loading.hidden = false;
-  loadingText.textContent = `Carregando página ${currentPage} de ${totalPages}...`;
+
+  loadingText.textContent =
+    `Carregando página ${currentPage} de ${totalPages}...`;
+
   errorElement.hidden = true;
 
   pagesArea.innerHTML = "";
+
   pageWrapper = null;
   pageCanvas = null;
+
+  renderedQualityZoom = 1;
 
   try {
     const page = await pdfDocument.getPage(currentPage);
 
     if (token !== pageRenderToken) return;
 
-    const availableWidth = Math.max(280, viewport.clientWidth - 24);
-    const availableHeight = Math.max(300, viewport.clientHeight - 20);
+    const availableWidth =
+      Math.max(280, viewport.clientWidth - 24);
 
-    const originalViewport = page.getViewport({ scale: 1 });
+    const availableHeight =
+      Math.max(300, viewport.clientHeight - 20);
+
+    const originalViewport =
+      page.getViewport({ scale: 1 });
 
     const scale = Math.min(
       1.5,
@@ -412,32 +476,56 @@ async function renderCurrentPage(direction = 0) {
       availableHeight / originalViewport.height
     );
 
-    const pageViewport = page.getViewport({ scale });
+    baseScale = scale;
+
+    const pageViewport =
+      page.getViewport({ scale });
 
     const canvas = document.createElement("canvas");
     const context = canvas.getContext("2d");
 
-    const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+    const pixelRatio = Math.min(
+      window.devicePixelRatio || 1,
+      2
+    );
 
-    canvas.width = Math.floor(pageViewport.width * pixelRatio);
-    canvas.height = Math.floor(pageViewport.height * pixelRatio);
+    canvas.width =
+      Math.floor(pageViewport.width * pixelRatio);
 
-    canvas.style.width = `${pageViewport.width}px`;
-    canvas.style.height = `${pageViewport.height}px`;
+    canvas.height =
+      Math.floor(pageViewport.height * pixelRatio);
+
+    canvas.style.width =
+      `${pageViewport.width}px`;
+
+    canvas.style.height =
+      `${pageViewport.height}px`;
+
     canvas.className = "pdf-page";
 
     const wrapper = document.createElement("div");
 
     wrapper.className = "pdf-page-wrapper";
-    wrapper.style.width = `${pageViewport.width}px`;
-    wrapper.style.height = `${pageViewport.height}px`;
+
+    wrapper.style.width =
+      `${pageViewport.width}px`;
+
+    wrapper.style.height =
+      `${pageViewport.height}px`;
 
     baseWidth = pageViewport.width;
     baseHeight = pageViewport.height;
-    
-   wrapper.style.setProperty("--pdf-page-width", `${baseWidth}px`);
-   wrapper.style.setProperty("--pdf-page-height", `${baseHeight}px`);
-    
+
+    wrapper.style.setProperty(
+      "--pdf-page-width",
+      `${baseWidth}px`
+    );
+
+    wrapper.style.setProperty(
+      "--pdf-page-height",
+      `${baseHeight}px`
+    );
+
     wrapper.appendChild(canvas);
     pagesArea.appendChild(wrapper);
 
@@ -450,7 +538,14 @@ async function renderCurrentPage(direction = 0) {
 
     applyTransform();
 
-    context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+    context.setTransform(
+      pixelRatio,
+      0,
+      0,
+      pixelRatio,
+      0,
+      0
+    );
 
     await page.render({
       canvasContext: context,
@@ -482,10 +577,139 @@ async function renderCurrentPage(direction = 0) {
     console.error("Erro ao renderizar PDF:", error);
 
     loading.hidden = true;
+
     errorElement.textContent =
       "Não foi possível carregar esta página.";
+
     errorElement.hidden = false;
   }
+}
+
+// ==========================================
+// RENDERIZAÇÃO ADAPTATIVA
+// ==========================================
+
+async function refreshPageQuality() {
+  if (!pdfDocument || !pageWrapper || !pageCanvas) return;
+
+  if (currentZoom <= 1.05) return;
+
+  // Não renderiza novamente se a qualidade já for suficiente.
+  if (currentZoom <= renderedQualityZoom + 0.15) return;
+
+  const token = ++qualityRenderToken;
+  const pageNumber = currentPage;
+  const zoomAtRender = currentZoom;
+
+  try {
+    const page = await pdfDocument.getPage(pageNumber);
+
+    if (
+      token !== qualityRenderToken ||
+      pageNumber !== currentPage ||
+      !pageWrapper
+    ) {
+      return;
+    }
+
+    // Aumenta a resolução proporcionalmente ao zoom.
+    const quality = Math.min(3, zoomAtRender);
+
+    const highViewport = page.getViewport({
+      scale: baseScale * quality
+    });
+
+    // Limite de memória: 12 milhões de pixels.
+    const maxPixels = 12000000;
+
+    const deviceRatio = Math.min(
+      window.devicePixelRatio || 1,
+      1.5
+    );
+
+    const pixelRatio = Math.min(
+      deviceRatio,
+      Math.sqrt(
+        maxPixels /
+        (highViewport.width * highViewport.height)
+      )
+    );
+
+    const canvas = document.createElement("canvas");
+    const context = canvas.getContext("2d");
+
+    canvas.width =
+      Math.max(1, Math.floor(highViewport.width * pixelRatio));
+
+    canvas.height =
+      Math.max(1, Math.floor(highViewport.height * pixelRatio));
+
+    // Mantém as dimensões visuais originais.
+    canvas.style.width = `${baseWidth}px`;
+    canvas.style.height = `${baseHeight}px`;
+
+    canvas.className = "pdf-page";
+
+    context.setTransform(
+      pixelRatio,
+      0,
+      0,
+      pixelRatio,
+      0,
+      0
+    );
+
+    activeQualityTask = page.render({
+      canvasContext: context,
+      viewport: highViewport
+    });
+
+    await activeQualityTask.promise;
+
+    if (
+      token !== qualityRenderToken ||
+      pageNumber !== currentPage ||
+      !pageWrapper ||
+      currentZoom <= 1.05
+    ) {
+      return;
+    }
+
+    // Troca o canvas sem alterar o zoom ou a posição.
+    pageCanvas.replaceWith(canvas);
+
+    pageCanvas = canvas;
+
+    renderedQualityZoom = zoomAtRender;
+
+    applyTransform();
+
+  } catch (error) {
+    if (
+      error.name !== "RenderingCancelledException" &&
+      token === qualityRenderToken
+    ) {
+      console.warn(
+        "Não foi possível melhorar a resolução:",
+        error
+      );
+    }
+
+  } finally {
+    activeQualityTask = null;
+  }
+}
+
+function scheduleQualityRender() {
+  clearTimeout(qualityRenderTimer);
+
+  if (currentZoom <= 1.05) return;
+
+  if (currentZoom <= renderedQualityZoom + 0.15) return;
+
+  qualityRenderTimer = setTimeout(() => {
+    refreshPageQuality();
+  }, 300);
 }
 
 // ==========================================
@@ -506,17 +730,24 @@ export async function openPdfReader({
   totalPages = 0;
   currentZoom = 1;
 
-  titleElement.textContent = title || "Leitor PDF";
-  fileNameElement.textContent = fileName || "Arquivo PDF";
+  titleElement.textContent =
+    title || "Leitor PDF";
+
+  fileNameElement.textContent =
+    fileName || "Arquivo PDF";
 
   downloadButton.href = downloadUrl || url;
-  downloadButton.download = fileName || "documento.pdf";
+
+  downloadButton.download =
+    fileName || "documento.pdf";
 
   errorElement.hidden = true;
   loading.hidden = false;
+
   loadingText.textContent = "Carregando PDF...";
 
   modal.hidden = false;
+
   document.body.classList.add("reader-open");
 
   try {
@@ -535,8 +766,10 @@ export async function openPdfReader({
     console.error("Erro ao abrir PDF:", error);
 
     loading.hidden = true;
+
     errorElement.textContent =
       "Não foi possível abrir este PDF. Verifique sua conexão e tente novamente.";
+
     errorElement.hidden = false;
   }
 }
@@ -547,6 +780,17 @@ export async function openPdfReader({
 
 export function closePdfReader() {
   pageRenderToken++;
+  qualityRenderToken++;
+
+  clearTimeout(qualityRenderTimer);
+
+  if (activeQualityTask) {
+    try {
+      activeQualityTask.cancel();
+    } catch (_) {}
+
+    activeQualityTask = null;
+  }
 
   if (loadingTask) {
     loadingTask.destroy().catch(() => {});
@@ -554,48 +798,85 @@ export function closePdfReader() {
   }
 
   pdfDocument = null;
+
   totalPages = 0;
   currentPage = 1;
+  currentZoom = 1;
+
+  renderedQualityZoom = 1;
 
   activePointers.clear();
+
   swipeStart = null;
   panLastPoint = null;
   isPinching = false;
+  pinchStartDistance = 0;
 
   pageWrapper = null;
   pageCanvas = null;
 
-  if (pagesArea) pagesArea.innerHTML = "";
+  baseWidth = 0;
+  baseHeight = 0;
+  baseScale = 1;
 
-  if (modal) modal.hidden = true;
+  translateX = 0;
+  translateY = 0;
+
+  if (pagesArea) {
+    pagesArea.innerHTML = "";
+  }
+
+  if (modal) {
+    modal.hidden = true;
+  }
 
   document.body.classList.remove("reader-open");
 
-  if (progress) progress.style.width = "0%";
-  if (pageCounter) pageCounter.textContent = "0 / 0";
+  if (progress) {
+    progress.style.width = "0%";
+  }
+
+  if (pageCounter) {
+    pageCounter.textContent = "0 / 0";
+  }
 }
 
 // ==========================================
 // CONTROLES
 // ==========================================
 
-closeButton?.addEventListener("click", closePdfReader);
+closeButton?.addEventListener(
+  "click",
+  closePdfReader
+);
 
-zoomInButton?.addEventListener("click", () => changeZoom(0.2));
+zoomInButton?.addEventListener(
+  "click",
+  () => changeZoom(0.2)
+);
 
-zoomOutButton?.addEventListener("click", () => changeZoom(-0.2));
+zoomOutButton?.addEventListener(
+  "click",
+  () => changeZoom(-0.2)
+);
 
-fullscreenButton?.addEventListener("click", async () => {
-  try {
-    if (!document.fullscreenElement) {
-      await container.requestFullscreen();
-    } else {
-      await document.exitFullscreen();
+fullscreenButton?.addEventListener(
+  "click",
+  async () => {
+    try {
+      if (!document.fullscreenElement) {
+        await container.requestFullscreen();
+      } else {
+        await document.exitFullscreen();
+      }
+    } catch (error) {
+      console.warn(
+        "Tela cheia não disponível:",
+        error
+      );
     }
-  } catch (error) {
-    console.warn("Tela cheia não disponível:", error);
   }
-});
+);
 
 modal?.addEventListener("click", event => {
   if (event.target === modal) {
@@ -610,15 +891,17 @@ document.addEventListener("keydown", event => {
     closePdfReader();
   }
 
-  if (event.key === "ArrowRight" && currentZoom <= 1.05) {
+  if (
+    event.key === "ArrowRight" &&
+    currentZoom <= 1.05
+  ) {
     goToPage(currentPage + 1, 1);
   }
 
-  if (event.key === "ArrowLeft" && currentZoom <= 1.05) {
+  if (
+    event.key === "ArrowLeft" &&
+    currentZoom <= 1.05
+  ) {
     goToPage(currentPage - 1, -1);
   }
-});
-
-zoomInButton?.addEventListener("dblclick", event => {
-  event.preventDefault();
 });
