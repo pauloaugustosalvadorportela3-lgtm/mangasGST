@@ -217,6 +217,69 @@
 
       </div>
     </div>
+   
+    <!-- LEITOR PDF -->
+    <div class="pdf-reader-modal" id="pdfReaderModal" hidden>
+      <div class="pdf-reader-container" id="pdfReaderContainer">
+
+        <header class="pdf-reader-header">
+          <div>
+            <span class="eyebrow">MANGASGST READER</span>
+            <h3 id="pdfReaderTitle">Leitor PDF</h3>
+            <p id="pdfReaderFileName">Arquivo selecionado</p>
+          </div>
+
+          <button
+            class="pdf-close-reader"
+            id="closePdfReader"
+            type="button"
+            aria-label="Fechar leitor"
+          >✕</button>
+        </header>
+
+        <div class="pdf-reader-toolbar">
+          <button id="pdfZoomOut" type="button">−</button>
+          <span id="pdfZoomLevel">100%</span>
+          <button id="pdfZoomIn" type="button">+</button>
+
+          <button id="pdfFullscreen" type="button">
+            ⛶ Tela cheia
+          </button>
+
+          <a
+            class="reader-download"
+            id="pdfDownload"
+            href="#"
+            download
+          >Baixar PDF ↓</a>
+        </div>
+
+        <div class="pdf-reader-viewport" id="pdfReaderViewport">
+          <div class="pdf-reader-loading" id="pdfReaderLoading">
+            <span class="loading-spinner"></span>
+            <p id="pdfReaderLoadingText">Preparando sua leitura...</p>
+          </div>
+
+          <p class="pdf-reader-error" id="pdfReaderError" hidden></p>
+
+          <div
+            class="pdf-pages"
+            id="pdfPages"
+            aria-label="Páginas do documento"
+          ></div>
+        </div>
+
+        <div class="pdf-reader-progress-container">
+          <div class="pdf-reader-progress" id="pdfReaderProgress"></div>
+        </div>
+
+        <p class="pdf-reader-hint">
+          Role para baixo para continuar a leitura.
+        </p>
+
+      </div>
+    </div>
+    <!-- FIM DO LEITOR PDF -->
 
     <!-- RODAPÉ -->
     <footer class="footer">
