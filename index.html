@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -9,6 +10,7 @@
 </head>
 <body>
   <div class="app">
+
     <!-- CABEÇALHO -->
     <header class="header">
       <a href="#inicio" class="logo">
@@ -22,18 +24,23 @@
         <a href="#sobre">Sobre</a>
       </nav>
 
-      <button class="menu-button" id="menuButton" aria-label="Abrir menu" type="button">☰</button>
+      <button class="menu-button" id="menuButton"
+        aria-label="Abrir menu" type="button">☰</button>
     </header>
 
     <main>
+
       <!-- APRESENTAÇÃO -->
       <section class="hero" id="inicio">
         <div class="hero-content">
           <span class="eyebrow">SUA BIBLIOTECA DIGITAL</span>
           <h1>Histórias que<br>merecem ser <span>lidas.</span></h1>
           <p>Explore mangás e histórias em quadrinhos em um só lugar. Encontre sua próxima leitura.</p>
-          <a href="#biblioteca" class="primary-button">Explorar biblioteca <span>→</span></a>
+          <a href="#biblioteca" class="primary-button">
+            Explorar biblioteca <span>→</span>
+          </a>
         </div>
+
         <div class="hero-decoration" aria-hidden="true">
           <div class="decoration-circle"></div>
           <span class="decoration-text">READ<br>YOUR<br>STORY.</span>
@@ -42,49 +49,80 @@
 
       <!-- BIBLIOTECA -->
       <section class="library-section" id="biblioteca">
+
         <div class="section-heading">
           <div>
             <span class="eyebrow">EXPLORE</span>
             <h2>Sua biblioteca</h2>
             <p>Descubra histórias e acompanhe suas coleções.</p>
           </div>
-          <span class="library-count" id="libraryCount">1 obra</span>
+          <span class="library-count" id="libraryCount">0 obras</span>
         </div>
 
         <div class="search-area">
           <span class="search-icon" aria-hidden="true">⌕</span>
-          <input type="search" id="searchInput" placeholder="Pesquisar mangás e HQs..." aria-label="Pesquisar obras">
+          <input
+            type="search"
+            id="searchInput"
+            placeholder="Pesquisar mangás e HQs..."
+            aria-label="Pesquisar obras"
+          >
         </div>
 
         <div class="category-list">
-          <button class="category-button active" data-category="all" type="button">Todos</button>
-          <button class="category-button" data-category="manga" type="button">Mangás</button>
-          <button class="category-button" data-category="hq" type="button">HQs</button>
+          <button class="category-button active"
+            data-category="all" type="button">Todos</button>
+          <button class="category-button"
+            data-category="manga" type="button">Mangás</button>
+          <button class="category-button"
+            data-category="hq" type="button">HQs</button>
         </div>
 
-        <!-- CATÁLOGO -->
+        <!-- CATÁLOGO AUTOMÁTICO -->
         <div class="catalog-grid" id="catalogGrid">
+        </div>
 
         <!-- DETALHES DA OBRA -->
         <section class="work-details" id="workDetails" hidden>
-          <button class="back-button" id="backToCatalog" type="button">← Voltar à biblioteca</button>
+
+          <button class="back-button" id="backToCatalog" type="button">
+            ← Voltar à biblioteca
+          </button>
+
           <div class="work-header">
             <div class="work-cover-placeholder">VAGABOND</div>
+
             <div class="work-information">
               <span class="eyebrow">COLEÇÃO</span>
               <h2>Vagabond</h2>
               <p>Takehiko Inoue</p>
-              <p class="work-synopsis">Inspirado na vida do lendário espadachim Miyamoto Musashi, Vagabond acompanha uma jornada de amadurecimento e descoberta.</p>
-              <span class="work-volume-count" id="volumeCount">Buscando volumes...</span>
+
+              <p class="work-synopsis">
+                Inspirado na vida do lendário espadachim Miyamoto Musashi,
+                Vagabond acompanha uma jornada de amadurecimento e descoberta.
+              </p>
+
+              <span class="work-volume-count" id="volumeCount">
+                Buscando volumes...
+              </span>
             </div>
           </div>
+
           <div class="volume-heading">
-            <div><span class="eyebrow">COLEÇÃO</span><h3>Volumes disponíveis</h3></div>
+            <div>
+              <span class="eyebrow">COLEÇÃO</span>
+              <h3>Volumes disponíveis</h3>
+            </div>
           </div>
+
           <div class="volume-grid" id="volumeGrid">
-            <p class="loading-message" id="loadingMessage">Carregando volumes...</p>
+            <p class="loading-message" id="loadingMessage">
+              Carregando volumes...
+            </p>
           </div>
+
           <p class="error-message" id="volumeError" hidden></p>
+
         </section>
       </section>
 
@@ -92,53 +130,91 @@
       <section class="about-section" id="sobre">
         <span class="eyebrow">SOBRE O PROJETO</span>
         <h2>Mais histórias.<br><span>Mais possibilidades.</span></h2>
-        <p>O mangasGST é um espaço dedicado à leitura, organização e descoberta de mangás e histórias em quadrinhos.</p>
+        <p>
+          O mangasGST é um espaço dedicado à leitura, organização
+          e descoberta de mangás e histórias em quadrinhos.
+        </p>
       </section>
+
     </main>
 
-    <!-- LEITOR CBR: UMA PÁGINA POR VEZ, COM DESLIZE HORIZONTAL -->
+    <!-- LEITOR CBR -->
     <div class="reader-modal" id="readerModal" hidden>
+
       <div class="reader-container" id="readerContainer">
+
         <div class="reader-header">
           <div>
             <span class="eyebrow">MANGASGST READER</span>
             <h3 id="readerTitle">Leitor</h3>
             <p id="readerFileName">Volume selecionado</p>
           </div>
-          <button class="close-reader" id="closeReader" type="button" aria-label="Fechar leitor">✕</button>
+
+          <button class="close-reader" id="closeReader"
+            type="button" aria-label="Fechar leitor">✕</button>
         </div>
 
         <div class="reader-toolbar">
-          <button id="prevPage" type="button" disabled>← Anterior</button>
+          <button id="prevPage" type="button" disabled>
+            ← Anterior
+          </button>
+
           <div class="page-counter">
-            <input type="number" id="currentPage" value="0" min="1" aria-label="Número da página">
+            <input type="number" id="currentPage"
+              value="0" min="1" aria-label="Número da página">
             <span>/</span>
             <span id="totalPages">0</span>
           </div>
-          <button id="nextPage" type="button" disabled>Próxima →</button>
+
+          <button id="nextPage" type="button" disabled>
+            Próxima →
+          </button>
         </div>
 
         <div class="reader-tools">
-          <button id="zoomOut" type="button" aria-label="Diminuir zoom">−</button>
+          <button id="zoomOut" type="button"
+            aria-label="Diminuir zoom">−</button>
+
           <span id="zoomLevel">100%</span>
-          <button id="zoomIn" type="button" aria-label="Aumentar zoom">+</button>
-          <button id="fullscreenReader" type="button">⛶ Tela cheia</button>
-          <a class="reader-download" id="readerDownload" href="#" download>Baixar CBR ↓</a>
+
+          <button id="zoomIn" type="button"
+            aria-label="Aumentar zoom">+</button>
+
+          <button id="fullscreenReader" type="button">
+            ⛶ Tela cheia
+          </button>
+
+          <a class="reader-download" id="readerDownload"
+            href="#" download>Baixar CBR ↓</a>
         </div>
 
-        <div class="reader-viewport" id="readerViewport" aria-label="Área de leitura. Deslize para a esquerda para avançar e para a direita para voltar.">
+        <div class="reader-viewport" id="readerViewport"
+          aria-label="Área de leitura. Deslize para a esquerda para avançar e para a direita para voltar.">
+
           <div class="reader-loading" id="readerLoading">
             <span class="loading-spinner" aria-hidden="true"></span>
             <p id="readerLoadingText">Preparando sua leitura...</p>
           </div>
+
           <p class="reader-error" id="readerError" hidden></p>
-          <img id="cbrPageImage" class="cbr-page-image" alt="Página do quadrinho" draggable="false" hidden>
+
+          <img
+            id="cbrPageImage"
+            class="cbr-page-image"
+            alt="Página do quadrinho"
+            draggable="false"
+            hidden
+          >
         </div>
 
         <div class="reader-progress-container">
           <div class="reader-progress" id="readerProgress"></div>
         </div>
-        <p class="reader-hint">Deslize para a esquerda para avançar · para a direita para voltar</p>
+
+        <p class="reader-hint">
+          Deslize para a esquerda para avançar · para a direita para voltar
+        </p>
+
       </div>
     </div>
 
@@ -148,9 +224,11 @@
         <span class="logo-icon">G</span>
         <span>mangas<span class="logo-highlight">GST</span></span>
       </a>
+
       <p>Uma biblioteca de histórias e descobertas.</p>
       <span class="copyright">© 2026 mangasGST</span>
     </footer>
+
   </div>
 
   <script type="module" src="./script.js"></script>
