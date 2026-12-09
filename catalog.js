@@ -1,6 +1,16 @@
 
 export const CATALOG = [
   {
+  id: "IMORTAL_HULK",
+  title: "O Imortal Hulk",
+  author: "Al Ewing",
+  year: "2018",
+  folder: "IMORTAL_HULK",
+  category: "hq",
+  cover: "",
+  synopsis: "Uma nova fase sombria do Hulk, explorando o mistério por trás de sua imortalidade e os horrores que surgem quando a noite chega."
+},
+  {
     id: "VAGABOND",
     title: "Vagabond",
     author: "Takehiko Inoue",
