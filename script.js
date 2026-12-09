@@ -424,19 +424,18 @@ function openWork(work) {
   if (coverElement) {
     coverElement.textContent = selected.title.toUpperCase();
   }
-  
-if (synopsisElement) {
+  if (synopsisElement) {
   synopsisElement.textContent = selected.synopsis || "";
 }
 
-  workDetails.hidden = false;
+workDetails.hidden = false;
 
-  renderVolumes();
+renderVolumes();
 
-  workDetails.scrollIntoView({
-    behavior: "smooth",
-    block: "start"
-  });
+workDetails.scrollIntoView({
+  behavior: "smooth",
+  block: "start"
+});
 }
 
 // ==========================================
