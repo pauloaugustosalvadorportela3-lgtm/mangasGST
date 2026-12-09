@@ -784,3 +784,14 @@ button { cursor: pointer; }
     padding: 6px 0;
   }
 }
+.pdf-page {
+  max-width: none;
+}
+
+.pdf-page-wrapper {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  background: white;
+  overflow: hidden;
+}
