@@ -11,6 +11,16 @@ export const CATALOG = [
   synopsis: "Uma nova fase sombria do Hulk, explorando o mistério por trás de sua imortalidade e os horrores que surgem quando a noite chega."
 },
   {
+  id: "CAVALEIRO_DAS_TREVAS_1",
+  title: "Batman: O Cavaleiro das Trevas",
+  author: "Frank Miller",
+  year: "1986",
+  folder: "CAVALEIRO_DAS_TREVAS_1",
+  category: "hq",
+  cover: "",
+  synopsis: "Em uma Gotham City tomada pelo crime, Bruce Wayne retorna à identidade de Batman após anos afastado. Seu retorno desafia a sociedade e coloca em movimento uma nova era de conflitos para o Cavaleiro das Trevas."
+  },
+  {
   id: "GUERRA_CIVIL_1",
   title: "Guerra Civil",
   author: "Mark Millar",
