@@ -1,0 +1,30 @@
+
+const CATALOG = [
+  {
+    id: "VAGABOND",
+    title: "Vagabond",
+    author: "Takehiko Inoue",
+    cover: "",
+    synopsis: "A jornada de Miyamoto Musashi em busca do verdadeiro significado da força.",
+    folder: "VAGABOND",
+    category: "Mangá"
+  },
+  {
+    id: "BERSERK",
+    title: "Berserk",
+    author: "Kentaro Miura",
+    cover: "",
+    synopsis: "A jornada de Guts em um mundo sombrio e perigoso.",
+    folder: "BERSERK",
+    category: "Mangá"
+  },
+  {
+    id: "WATCHMEN",
+    title: "Watchmen",
+    author: "Alan Moore e Dave Gibbons",
+    cover: "",
+    synopsis: "Uma história de heróis, conflitos e conspirações.",
+    folder: "WATCHMEN",
+    category: "HQ"
+  }
+];
