@@ -1,4 +1,3 @@
-
 import { Archive } from "https://esm.sh/libarchive.js@2.0.2";
 import { CATALOG } from "./catalog.js";
 // ==========================================
@@ -28,10 +27,11 @@ const WORKS = Object.fromEntries(
     work.id,
     {
       ...work,
-      folder: work.folder + "/"
+      folder: `${String(work.folder).replace(/^\/+|\/+$/g, "")}/`
     }
   ])
 );
+
 // ==========================================
 // ELEMENTOS DO CATÁLOGO
 // ==========================================
@@ -90,7 +90,6 @@ let currentImageUrl = null;
 let cbrFetchController = null;
 
 const pageUrlCache = new Map();
-
 const activePointers = new Map();
 
 let swipeStart = null;
@@ -271,23 +270,11 @@ function renderCatalog() {
     >
       <div class="cover-container">
         <div class="vagabond-cover">
-          <span class="cover-small">
-            ${escapeHTML(work.author)}
-          </span>
-
-          <span class="cover-title">
-            ${escapeHTML(work.title)}
-          </span>
-
-          <span class="cover-number">
-            ${escapeHTML(work.year || "")}
-          </span>
-
-          <span class="cover-bottom">
-            MANGASGST
-          </span>
+          <span class="cover-small">${escapeHTML(work.author)}</span>
+          <span class="cover-title">${escapeHTML(work.title)}</span>
+          <span class="cover-number">${escapeHTML(work.year || "")}</span>
+          <span class="cover-bottom">MANGASGST</span>
         </div>
-
         <span class="cover-tag">
           ${work.category === "manga" ? "MANGÁ" : "HQ"}
         </span>
@@ -296,26 +283,17 @@ function renderCatalog() {
       <div class="card-content">
         <div class="card-title-area">
           <h3>${escapeHTML(work.title)}</h3>
-          <span class="card-year">
-            ${escapeHTML(work.year || "")}
-          </span>
+          <span class="card-year">${escapeHTML(work.year || "")}</span>
         </div>
 
-        <p class="card-author">
-          ${escapeHTML(work.author)}
-        </p>
-
-        <p class="card-description">
-          ${escapeHTML(work.synopsis || "")}
-        </p>
+        <p class="card-author">${escapeHTML(work.author)}</p>
+        <p class="card-description">${escapeHTML(work.synopsis || "")}</p>
 
         <div class="card-footer">
           <span
             class="volume-status"
-            id="${work.id.toLowerCase()}Status"
-          >
-            Carregando volumes...
-          </span>
+            id="${escapeHTML(work.id.toLowerCase())}Status"
+          >Carregando volumes...</span>
 
           <button
             class="read-button"
@@ -328,16 +306,19 @@ function renderCatalog() {
       </div>
     </article>
   `).join("");
-}
 
-// Abrir obras usando um único evento
-if (catalogGrid) {
-  catalogGrid.addEventListener("click", event => {
-    const button = event.target.closest("[data-work-id]");
+  // Registra o clique diretamente em cada botão recém-criado.
+  catalogGrid.querySelectorAll("button[data-work-id]").forEach(button => {
+    button.addEventListener("click", () => {
+      const workId = button.dataset.workId;
 
-    if (!button) return;
+      if (!WORKS[workId]) {
+        console.error("Obra não encontrada no catálogo:", workId);
+        return;
+      }
 
-    openWork(button.dataset.workId);
+      openWork(workId);
+    });
   });
 }
 // ==========================================
@@ -401,7 +382,10 @@ async function loadVolumes() {
 function openWork(work) {
   const selected = WORKS[work];
 
-  if (!selected || !workDetails) return;
+  if (!selected || !workDetails) {
+    console.error("Não foi possível abrir a obra:", work);
+    return;
+  }
 
   activeWork = work;
 
@@ -417,24 +401,30 @@ function openWork(work) {
   const coverElement =
     workDetails.querySelector(".work-cover-placeholder");
 
-  if (titleElement) titleElement.textContent = selected.title;
-  if (authorElement) authorElement.textContent = selected.author;
+  if (titleElement) {
+    titleElement.textContent = selected.title;
+  }
+
+  if (authorElement) {
+    authorElement.textContent = selected.author;
+  }
 
   if (coverElement) {
     coverElement.textContent = selected.title.toUpperCase();
   }
+
   if (synopsisElement) {
-  synopsisElement.textContent = selected.synopsis || "";
-}
+    synopsisElement.textContent = selected.synopsis || "";
+  }
 
-workDetails.hidden = false;
+  workDetails.hidden = false;
 
-renderVolumes();
+  renderVolumes();
 
-workDetails.scrollIntoView({
-  behavior: "smooth",
-  block: "start"
-});
+  workDetails.scrollIntoView({
+    behavior: "smooth",
+    block: "start"
+  });
 }
 
 // ==========================================
@@ -880,7 +870,6 @@ async function prefetchNextPage(index) {
     );
   }
 }
-
 // ==========================================
 // MOSTRAR PÁGINA
 // ==========================================
@@ -1307,7 +1296,6 @@ if (readerViewport) {
   readerViewport.addEventListener("pointerup", finishPointer);
   readerViewport.addEventListener("pointercancel", finishPointer);
 }
-
 // ==========================================
 // CONTROLES DO LEITOR
 // ==========================================
@@ -1370,6 +1358,7 @@ if (currentPageInput) {
     const requestedPage = Number(currentPageInput.value);
 
     if (!Number.isFinite(requestedPage)) return;
+    if (!pageEntries.length) return;
 
     const targetIndex = Math.min(
       pageEntries.length - 1,
