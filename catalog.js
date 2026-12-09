@@ -89,5 +89,27 @@ export const CATALOG = [
     synopsis: "Duas jovens chamadas Nana se encontram em Tóquio e têm suas vidas conectadas pela música, amizade e escolhas pessoais.",
     folder: "NANA",
     category: "manga"
+  },
+  
+  {
+    id: "CRISES_NAS_INFINITAS_TERRAS",
+    title: "Crise nas Infinitas Terras",
+    author: "Marv Wolfman",
+    year: "1985",
+    folder: "CRISES_NAS_INFINITAS_TERRAS",
+    category: "hq",
+    cover: "",
+    synopsis: "Um dos maiores eventos da DC Comics. Uma crise de proporções cósmicas ameaça o multiverso, reunindo heróis de diferentes terras em uma batalha decisiva."
+  },
+  {
+    id: "SUPERMAN_QUATRO_ESTACOES",
+    title: "Superman: As Quatro Estações",
+    author: "Jeph Loeb",
+    year: "1998",
+    folder: "SUPERMAN_QUATRO_ESTACOES",
+    category: "hq",
+    cover: "",
+    synopsis: "Uma releitura sensível da trajetória de Clark Kent, acompanhando sua jornada como Superman ao longo das quatro estações do ano."
   }
+  
 ];
