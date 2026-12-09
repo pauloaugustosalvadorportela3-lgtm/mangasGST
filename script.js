@@ -1,6 +1,6 @@
 
 import { Archive } from "https://esm.sh/libarchive.js@2.0.2";
-
+import { CATALOG } from "./catalog.js";
 // ==========================================
 // MANGASGST
 // Catálogo + Supabase + leitor CBR por páginas
@@ -23,49 +23,15 @@ const BUCKET = "mangas";
 const PAGE_SIZE = 100;
 
 // Pastas das obras
-const WORKS = {
-  GUERRA_SECRETAS: {
-    title: "Guerra Secretas",
-    author: "Jim Shooter e Mike Zeck",
-    folder: "GUERRAS_SECRETAS/"
-  },
-  WATCHMEN: {
-    title: "Watchmen",
-    author: "Alan Moore e Dave Gibbons",
-    folder: "WATCHMEN/"
-  },
-  BATMAN_ABSOLUTO: {
-    title: "Batman Absoluto",
-    author: "Scott Snyder e Nick Dragotta",
-    folder: "BATMAN_ABSOLUTO/"
-  },
-  NANA: {
-    title: "NANA",
-    author: "Ai Yazawa",
-    folder: "NANA/"
-  },
-  INVENCIVEL: {
-    title: "Invencível",
-    author: "Robert Kirkman",
-    folder: "INVENCIVEL/"
-  },
-  THE_AMAZING_SPIDERMAN: {
-    title: "The Amazing Spider-Man",
-    author: "Stan Lee e outros",
-    folder: "THE_AMAZING_SPIDERMAN/"
-  },
-  VAGABOND: {
-    title: "Vagabond",
-    author: "Takehiko Inoue",
-    folder: "VAGABOND/"
-  },
-  BERSERK: {
-    title: "Berserk",
-    author: "Kentaro Miura",
-    folder: "BERSERK/"
-  }
-};
-
+const WORKS = Object.fromEntries(
+  CATALOG.map(work => [
+    work.id,
+    {
+      ...work,
+      folder: work.folder + "/"
+    }
+  ])
+);
 // ==========================================
 // ELEMENTOS DO CATÁLOGO
 // ==========================================
