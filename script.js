@@ -257,6 +257,91 @@ function groupVolumes(files) {
 }
 
 // ==========================================
+// GERAR CARDS AUTOMATICAMENTE
+// ==========================================
+
+function renderCatalog() {
+  if (!catalogGrid) return;
+
+  catalogGrid.innerHTML = CATALOG.map(work => `
+    <article
+      class="manga-card"
+      data-title="${escapeHTML(work.title)}"
+      data-category="${escapeHTML(work.category)}"
+    >
+      <div class="cover-container">
+        <div class="vagabond-cover">
+          <span class="cover-small">
+            ${escapeHTML(work.author)}
+          </span>
+
+          <span class="cover-title">
+            ${escapeHTML(work.title)}
+          </span>
+
+          <span class="cover-number">
+            ${escapeHTML(work.year || "")}
+          </span>
+
+          <span class="cover-bottom">
+            MANGASGST
+          </span>
+        </div>
+
+        <span class="cover-tag">
+          ${work.category === "manga" ? "MANGÁ" : "HQ"}
+        </span>
+      </div>
+
+      <div class="card-content">
+        <div class="card-title-area">
+          <h3>${escapeHTML(work.title)}</h3>
+          <span class="card-year">
+            ${escapeHTML(work.year || "")}
+          </span>
+        </div>
+
+        <p class="card-author">
+          ${escapeHTML(work.author)}
+        </p>
+
+        <p class="card-description">
+          ${escapeHTML(work.synopsis || "")}
+        </p>
+
+        <div class="card-footer">
+          <span
+            class="volume-status"
+            id="${work.id.toLowerCase()}Status"
+          >
+            Carregando volumes...
+          </span>
+
+          <button
+            class="read-button"
+            type="button"
+            data-work-id="${escapeHTML(work.id)}"
+          >
+            Ver obra →
+          </button>
+        </div>
+      </div>
+    </article>
+  `).join("");
+}
+
+// Abrir obras usando um único evento
+if (catalogGrid) {
+  catalogGrid.addEventListener("click", event => {
+    const button = event.target.closest("[data-work-id]");
+
+    if (!button) return;
+
+    openWork(button.dataset.workId);
+  });
+         }
+                                      
+// ==========================================
 // CARREGAR AS OBRAS
 // ==========================================
 
@@ -339,33 +424,11 @@ function openWork(work) {
   if (coverElement) {
     coverElement.textContent = selected.title.toUpperCase();
   }
-
-  const synopsis = {
-    WATCHMEN:
-      "Em uma realidade alternativa onde super-heróis fazem parte da sociedade, o assassinato de um antigo vigilante leva um grupo de heróis a investigar uma conspiração que ameaça mudar o destino do mundo. Uma das graphic novels mais marcantes da história dos quadrinhos.",
-
-    GUERRA_SECRETAS:
-      "Quando heróis e vilões de diferentes realidades são transportados para o Mundo de Batalha, eles são obrigados a enfrentar conflitos que podem mudar o destino de todo o multiverso. Uma das histórias mais marcantes da Marvel.",
-
-    BATMAN_ABSOLUTO:
-      "Bruce Wayne vive em uma realidade alternativa, onde sua origem e seu caminho para se tornar o Batman são completamente diferentes. Nesta nova versão, ele enfrenta uma Gotham marcada pela violência e pela corrupção.",
-
-    NANA:
-      "Duas jovens com o mesmo nome se encontram em Tóquio e têm suas vidas conectadas pela música, amizade e escolhas pessoais.",
-
-    INVENCIVEL:
-      "Mark Grayson tenta equilibrar sua vida comum com as responsabilidades de ser um super-herói.",
-
-    THE_AMAZING_SPIDERMAN:
-      "Peter Parker enfrenta desafios pessoais enquanto protege Nova York como o Homem-Aranha.",
-
-    VAGABOND:
-      "Inspirado na vida do lendário espadachim Miyamoto Musashi, Vagabond acompanha uma jornada de amadurecimento e descoberta.",
-
-    BERSERK:
-      "A jornada de Guts em um mundo marcado por conflitos, mistérios e forças sobrenaturais."
-  };
-
+  
+if (synopsisElement) {
+  synopsisElement.textContent = selected.synopsis || "";
+}
+  
   if (synopsisElement) {
     synopsisElement.textContent = synopsis[work] || "";
   }
@@ -1390,30 +1453,6 @@ if (volumeGrid) {
 }
 
 // ==========================================
-// BOTÕES DAS OBRAS
-// ==========================================
-
-function bindWorkButton(buttonId, workKey) {
-  const button = document.getElementById(buttonId);
-
-  if (button) {
-    button.addEventListener(
-      "click",
-      () => openWork(workKey)
-    );
-  }
-}
-
-bindWorkButton("openVagabond", "VAGABOND");
-bindWorkButton("openWatchmen", "WATCHMEN");
-bindWorkButton("openBerserk", "BERSERK");
-bindWorkButton("openNana", "NANA");
-bindWorkButton("openInvencivel", "INVENCIVEL");
-bindWorkButton("openTheAmazingSpiderman", "THE_AMAZING_SPIDERMAN");
-bindWorkButton("openBatmanAbsoluto", "BATMAN_ABSOLUTO");
-bindWorkButton("openGuerraSecretas", "GUERRA_SECRETAS");
-
-// ==========================================
 // VOLTAR AO CATÁLOGO
 // ==========================================
 
@@ -1534,4 +1573,5 @@ if (menuButton && navigation) {
 // INICIALIZAR SITE
 // ==========================================
 
+renderCatalog();
 loadVolumes();
