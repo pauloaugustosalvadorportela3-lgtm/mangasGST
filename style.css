@@ -872,3 +872,236 @@ button { cursor: pointer; }
   margin-left: calc(var(--pdf-page-width, 0px) * -0.5);
   margin-top: calc(var(--pdf-page-height, 0px) * -0.5);
 }
+
+
+/* ==========================================
+   CONTROLES FLUTUANTES — CBR E PDF
+   ========================================== */
+
+/* O leitor vira a referência para posicionar a barra no rodapé. */
+.reader-container,
+.pdf-reader-container {
+  position: relative;
+}
+
+/* CBR: uma única barra flutuante com todos os controles. */
+.reader-floating-controls {
+  position: absolute;
+  z-index: 30;
+  left: 50%;
+  bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: max-content;
+  max-width: calc(100% - 20px);
+  padding: 8px;
+  border: 1px solid rgba(139, 216, 176, .28);
+  border-radius: 18px;
+  background: rgba(16, 30, 45, .88);
+  box-shadow: 0 10px 35px rgba(0, 0, 0, .42);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.reader-floating-controls .reader-toolbar,
+.reader-floating-controls .reader-tools {
+  display: contents;
+}
+
+.reader-floating-controls button,
+.reader-floating-controls .reader-download {
+  flex: 0 0 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: rgba(8, 18, 30, .92);
+  color: var(--text);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+  text-decoration: none;
+}
+
+.reader-floating-controls button:hover,
+.reader-floating-controls .reader-download:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.reader-floating-controls button:disabled {
+  opacity: .35;
+  cursor: not-allowed;
+}
+
+.reader-floating-controls #zoomLevel {
+  min-width: 39px;
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.reader-floating-controls .page-counter {
+  gap: 5px;
+  white-space: nowrap;
+  font-size: 12px;
+}
+
+.reader-floating-controls #currentPage {
+  width: 39px;
+  padding: 6px 3px;
+  font-size: 12px;
+}
+
+.reader-floating-controls .reader-download {
+  background: var(--accent);
+  color: #08121e;
+  border-color: var(--accent);
+  font-size: 20px;
+}
+
+/* PDF: a barra já contém os controles que o leitor adiciona dinamicamente. */
+.pdf-reader-toolbar {
+  position: absolute;
+  z-index: 30;
+  left: 50%;
+  bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: nowrap;
+  gap: 7px;
+  width: max-content;
+  max-width: calc(100% - 20px);
+  padding: 8px;
+  border: 1px solid rgba(139, 216, 176, .28);
+  border-radius: 18px;
+  background: rgba(16, 30, 45, .88);
+  box-shadow: 0 10px 35px rgba(0, 0, 0, .42);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.pdf-reader-toolbar button,
+.pdf-reader-toolbar a {
+  flex: 0 0 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: rgba(8, 18, 30, .92);
+  color: var(--text);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+  text-decoration: none;
+}
+
+.pdf-reader-toolbar button:hover,
+.pdf-reader-toolbar a:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.pdf-reader-toolbar button:disabled {
+  opacity: .35;
+  cursor: not-allowed;
+}
+
+#pdfZoomLevel {
+  min-width: 39px;
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.pdf-reader-toolbar .reader-download {
+  background: var(--accent);
+  color: #08121e;
+  border-color: var(--accent);
+  font-size: 20px;
+}
+
+/* Reserva espaço para a barra sem cobrir a página que está sendo lida. */
+.reader-viewport,
+.pdf-reader-viewport {
+  padding-bottom: 88px;
+}
+
+.reader-hint,
+.pdf-reader-hint {
+  position: relative;
+  z-index: 1;
+}
+
+@media (max-width: 600px) {
+  .reader-floating-controls,
+  .pdf-reader-toolbar {
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    gap: 5px;
+    padding: 6px;
+    border-radius: 16px;
+  }
+
+  .reader-floating-controls button,
+  .reader-floating-controls .reader-download,
+  .pdf-reader-toolbar button,
+  .pdf-reader-toolbar a {
+    flex-basis: 33px;
+    width: 33px;
+    min-width: 33px;
+    height: 33px;
+    min-height: 33px;
+    border-radius: 10px;
+    font-size: 18px;
+  }
+
+  .reader-floating-controls #zoomLevel,
+  #pdfZoomLevel {
+    min-width: 34px;
+    font-size: 10px;
+  }
+
+  .reader-floating-controls #currentPage {
+    width: 35px;
+  }
+
+  .reader-viewport,
+  .pdf-reader-viewport {
+    padding-bottom: 78px;
+  }
+}
+
+/* Em telas muito estreitas, permite rolagem horizontal da barra sem quebrar os botões. */
+@media (max-width: 360px) {
+  .reader-floating-controls,
+  .pdf-reader-toolbar {
+    max-width: calc(100% - 12px);
+    overflow-x: auto;
+    justify-content: flex-start;
+    scrollbar-width: none;
+  }
+
+  .reader-floating-controls::-webkit-scrollbar,
+  .pdf-reader-toolbar::-webkit-scrollbar {
+    display: none;
+  }
+}
