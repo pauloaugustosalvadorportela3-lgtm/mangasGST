@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -154,38 +153,38 @@
             type="button" aria-label="Fechar leitor">✕</button>
         </div>
 
-        <div class="reader-toolbar">
-          <button id="prevPage" type="button" disabled>
-            ← Anterior
-          </button>
+        <div class="reader-floating-controls" aria-label="Controles do leitor CBR">
+          <div class="reader-toolbar">
+            <button id="prevPage" type="button" disabled
+              aria-label="Página anterior" title="Página anterior">‹</button>
 
-          <div class="page-counter">
-            <input type="number" id="currentPage"
-              value="0" min="1" aria-label="Número da página">
-            <span>/</span>
-            <span id="totalPages">0</span>
+            <div class="page-counter">
+              <input type="number" id="currentPage"
+                value="0" min="1" aria-label="Número da página">
+              <span>/</span>
+              <span id="totalPages">0</span>
+            </div>
+
+            <button id="nextPage" type="button" disabled
+              aria-label="Próxima página" title="Próxima página">›</button>
           </div>
 
-          <button id="nextPage" type="button" disabled>
-            Próxima →
-          </button>
-        </div>
+          <div class="reader-tools">
+            <button id="zoomOut" type="button"
+              aria-label="Diminuir zoom" title="Diminuir zoom">−</button>
 
-        <div class="reader-tools">
-          <button id="zoomOut" type="button"
-            aria-label="Diminuir zoom">−</button>
+            <span id="zoomLevel" aria-live="polite">100%</span>
 
-          <span id="zoomLevel">100%</span>
+            <button id="zoomIn" type="button"
+              aria-label="Aumentar zoom" title="Aumentar zoom">+</button>
 
-          <button id="zoomIn" type="button"
-            aria-label="Aumentar zoom">+</button>
+            <button id="fullscreenReader" type="button"
+              aria-label="Tela cheia" title="Tela cheia">⛶</button>
 
-          <button id="fullscreenReader" type="button">
-            ⛶ Tela cheia
-          </button>
-
-          <a class="reader-download" id="readerDownload"
-            href="#" download>Baixar CBR ↓</a>
+            <a class="reader-download" id="readerDownload"
+              href="#" download aria-label="Baixar arquivo CBR"
+              title="Baixar arquivo CBR">↓</a>
+          </div>
         </div>
 
         <div class="reader-viewport" id="readerViewport"
@@ -237,21 +236,24 @@
           >✕</button>
         </header>
 
-        <div class="pdf-reader-toolbar">
-          <button id="pdfZoomOut" type="button">−</button>
-          <span id="pdfZoomLevel">100%</span>
-          <button id="pdfZoomIn" type="button">+</button>
+        <div class="pdf-reader-toolbar" aria-label="Controles do leitor PDF">
+          <button id="pdfZoomOut" type="button"
+            aria-label="Diminuir zoom" title="Diminuir zoom">−</button>
+          <span id="pdfZoomLevel" aria-live="polite">100%</span>
+          <button id="pdfZoomIn" type="button"
+            aria-label="Aumentar zoom" title="Aumentar zoom">+</button>
 
-          <button id="pdfFullscreen" type="button">
-            ⛶ Tela cheia
-          </button>
+          <button id="pdfFullscreen" type="button"
+            aria-label="Tela cheia" title="Tela cheia">⛶</button>
 
           <a
             class="reader-download"
             id="pdfDownload"
             href="#"
             download
-          >Baixar PDF ↓</a>
+            aria-label="Baixar arquivo PDF"
+            title="Baixar arquivo PDF"
+          >↓</a>
         </div>
 
         <div class="pdf-reader-viewport" id="pdfReaderViewport">
