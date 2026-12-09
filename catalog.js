@@ -11,6 +11,16 @@ export const CATALOG = [
   synopsis: "Uma nova fase sombria do Hulk, explorando o mistério por trás de sua imortalidade e os horrores que surgem quando a noite chega."
 },
   {
+  id: "GUERRA_CIVIL_1",
+  title: "Guerra Civil",
+  author: "Mark Millar",
+  year: "2006",
+  folder: "GUERRA_CIVIL_1",
+  category: "hq",
+  cover: "",
+  synopsis: "Após um incidente envolvendo super-heróis, o governo propõe uma lei para registrar e controlar aqueles que possuem poderes. A decisão divide os heróis da Marvel em dois lados, colocando antigos aliados em conflito."
+},
+  {
   id: "SAGA_DA_FENIX_NEGRA",
   title: "X-Men: A saga da Fênix Negra",
   author: "Chris Claremont",
