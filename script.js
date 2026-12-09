@@ -1,5 +1,6 @@
 import { Archive } from "https://esm.sh/libarchive.js@2.0.2";
 import { CATALOG } from "./catalog.js";
+import { openPdfReader } from "./pdf-reader.js";
 // ==========================================
 // MANGASGST
 // Catálogo + Supabase + leitor CBR por páginas
@@ -471,19 +472,21 @@ function renderPart(file, title, volumeNumber) {
         Ler parte ${partNumber}
       </button>
     `;
+  
   } else {
     readControl = `
-      <a
-        class="read-volume"
-        href="${escapeHTML(fileURL)}"
-        target="_blank"
-        rel="noopener noreferrer"
+      <button
+        class="read-volume pdf-read-button"
+        type="button"
+        data-pdf-url="${escapeHTML(fileURL)}"
+        data-pdf-download="${escapeHTML(downloadURL)}"
+        data-pdf-title="${escapeHTML(title)}"
+        data-pdf-filename="${escapeHTML(file.name)}"
       >
         Ler parte ${partNumber}
-      </a>
+      </button>
     `;
   }
-
   return `
     <div class="part-item">
       ${readControl}
@@ -1416,25 +1419,37 @@ document.addEventListener("keydown", event => {
   }
 });
 
-// ==========================================
-// BOTÕES DE LEITURA CBR
-// ==========================================
-
 if (volumeGrid) {
   volumeGrid.addEventListener("click", event => {
-    const button = event.target.closest("[data-cbr-id]");
 
-    if (!button) return;
+    // ABRIR CBR
+    const cbrButton = event.target.closest("[data-cbr-id]");
 
-    const registeredFile =
-      cbrFileRegistry.get(button.dataset.cbrId);
+    if (cbrButton) {
+      const registeredFile =
+        cbrFileRegistry.get(cbrButton.dataset.cbrId);
 
-    if (registeredFile) {
-      openCbrReader(registeredFile);
+      if (registeredFile) {
+        openCbrReader(registeredFile);
+      }
+
+      return;
     }
+
+    // ABRIR PDF
+    const pdfButton = event.target.closest("[data-pdf-url]");
+
+    if (pdfButton) {
+      openPdfReader({
+        url: pdfButton.dataset.pdfUrl,
+        downloadUrl: pdfButton.dataset.pdfDownload,
+        title: pdfButton.dataset.pdfTitle,
+        fileName: pdfButton.dataset.pdfFilename
+      });
+    }
+
   });
 }
-
 // ==========================================
 // VOLTAR AO CATÁLOGO
 // ==========================================
