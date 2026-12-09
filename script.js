@@ -339,8 +339,7 @@ if (catalogGrid) {
 
     openWork(button.dataset.workId);
   });
-         }
-                                      
+}
 // ==========================================
 // CARREGAR AS OBRAS
 // ==========================================
