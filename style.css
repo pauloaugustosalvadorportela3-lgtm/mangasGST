@@ -795,3 +795,80 @@ button { cursor: pointer; }
   background: white;
   overflow: hidden;
 }
+
+/* ==========================================
+   PDF — PÁGINA ÚNICA E NAVEGAÇÃO HORIZONTAL
+========================================== */
+
+.pdf-reader-viewport {
+  overflow: hidden;
+  touch-action: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pdf-pages {
+  position: absolute;
+  inset: 0;
+  display: block;
+  padding: 0;
+  overflow: hidden;
+}
+
+.pdf-page-wrapper {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  transform-origin: 0 0;
+  margin: 0;
+  background: white;
+  will-change: transform;
+}
+
+.pdf-page {
+  display: block;
+  max-width: none;
+  flex: none;
+}
+
+.pdf-reader-toolbar button:disabled {
+  cursor: default;
+}
+
+.pdf-enter-from-right {
+  animation: pdfEnterRight 0.18s ease-out;
+}
+
+.pdf-enter-from-left {
+  animation: pdfEnterLeft 0.18s ease-out;
+}
+
+@keyframes pdfEnterRight {
+  from {
+    opacity: 0.5;
+    transform: translateX(35px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes pdfEnterLeft {
+  from {
+    opacity: 0.5;
+    transform: translateX(-35px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+.pdf-page-wrapper {
+  margin-left: calc(var(--pdf-page-width, 0px) * -0.5);
+  margin-top: calc(var(--pdf-page-height, 0px) * -0.5);
+}
