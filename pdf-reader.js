@@ -434,7 +434,10 @@ async function renderCurrentPage(direction = 0) {
 
     baseWidth = pageViewport.width;
     baseHeight = pageViewport.height;
-
+    
+   wrapper.style.setProperty("--pdf-page-width", `${baseWidth}px`);
+   wrapper.style.setProperty("--pdf-page-height", `${baseHeight}px`);
+    
     wrapper.appendChild(canvas);
     pagesArea.appendChild(wrapper);
 
