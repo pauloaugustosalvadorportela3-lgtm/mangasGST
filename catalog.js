@@ -1,0 +1,83 @@
+
+export const CATALOG = [
+  {
+    id: "VAGABOND",
+    title: "Vagabond",
+    author: "Takehiko Inoue",
+    year: "1998",
+    cover: "",
+    synopsis: "Inspirado na vida do lendário espadachim Miyamoto Musashi, Vagabond acompanha uma jornada de amadurecimento e descoberta.",
+    folder: "VAGABOND",
+    category: "manga"
+  },
+  {
+    id: "GUERRA_SECRETAS",
+    title: "Guerras Secretas",
+    author: "Jim Shooter e Mike Zeck",
+    year: "1984",
+    cover: "",
+    synopsis: "Heróis e vilões da Marvel são levados ao Mundo de Batalha, onde conflitos colocam diferentes destinos em jogo.",
+    folder: "GUERRAS_SECRETAS",
+    category: "hq"
+  },
+  {
+    id: "BATMAN_ABSOLUTO",
+    title: "Batman Absoluto",
+    author: "Scott Snyder e Nick Dragotta",
+    year: "2024",
+    cover: "",
+    synopsis: "Uma nova interpretação do Cavaleiro das Trevas, em uma realidade diferente do universo tradicional da DC.",
+    folder: "BATMAN_ABSOLUTO",
+    category: "hq"
+  },
+  {
+    id: "WATCHMEN",
+    title: "Watchmen",
+    author: "Alan Moore e Dave Gibbons",
+    year: "1986",
+    cover: "",
+    synopsis: "Em um mundo onde super-heróis existem, um assassinato desencadeia uma investigação que revela segredos e conspirações.",
+    folder: "WATCHMEN",
+    category: "hq"
+  },
+  {
+    id: "THE_AMAZING_SPIDERMAN",
+    title: "The Amazing Spider-Man",
+    author: "Stan Lee e outros",
+    year: "1963",
+    cover: "",
+    synopsis: "Peter Parker enfrenta desafios pessoais enquanto protege Nova York como o Homem-Aranha.",
+    folder: "THE_AMAZING_SPIDERMAN",
+    category: "hq"
+  },
+  {
+    id: "INVENCIVEL",
+    title: "Invencível",
+    author: "Robert Kirkman",
+    year: "2003",
+    cover: "",
+    synopsis: "Mark Grayson tenta equilibrar sua vida comum com as responsabilidades de ser um super-herói.",
+    folder: "INVENCIVEL",
+    category: "hq"
+  },
+  {
+    id: "BERSERK",
+    title: "Berserk",
+    author: "Kentaro Miura",
+    year: "1989",
+    cover: "",
+    synopsis: "A jornada de Guts em um mundo marcado por conflitos, mistérios e forças sobrenaturais.",
+    folder: "BERSERK",
+    category: "manga"
+  },
+  {
+    id: "NANA",
+    title: "NANA",
+    author: "Ai Yazawa",
+    year: "2000",
+    cover: "",
+    synopsis: "Duas jovens chamadas Nana se encontram em Tóquio e têm suas vidas conectadas pela música, amizade e escolhas pessoais.",
+    folder: "NANA",
+    category: "manga"
+  }
+];
