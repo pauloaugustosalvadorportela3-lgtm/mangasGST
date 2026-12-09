@@ -11,6 +11,16 @@ export const CATALOG = [
   synopsis: "Uma nova fase sombria do Hulk, explorando o mistério por trás de sua imortalidade e os horrores que surgem quando a noite chega."
 },
   {
+  id: "BATMAN_PIADA_MORTAL",
+  title: "Batman: A Piada Mortal",
+  author: "Alan Moore e Brian Bolland",
+  year: "1988",
+  folder: "BATMAN_PIADA_MORTAL",
+  category: "hq",
+  cover: "",
+  synopsis: "Uma das histórias mais marcantes do Batman. Após escapar do Asilo Arkham, o Coringa tenta provar que qualquer pessoa pode perder a sanidade diante de um único dia ruim. Batman precisa enfrentar seu maior inimigo em uma história que explora os limites entre justiça, loucura e obsessão."
+},
+  {
     id: "VAGABOND",
     title: "Vagabond",
     author: "Takehiko Inoue",
