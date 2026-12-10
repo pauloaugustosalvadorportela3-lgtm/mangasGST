@@ -1,28 +1,39 @@
-import { Archive } from "https://esm.sh/libarchive.js@2.0.2";
+// ==========================================
+// MANGASGST — catálogo, detalhes da obra, favoritos e retomada
+// ==========================================
+
 import { CATALOG } from "./catalog.js";
+import {
+  escapeHTML,
+  normalizeText,
+  debounce,
+  showToast
+} from "./utils.js";
+import {
+  getFileURL,
+  getDownloadURL,
+  getPartNumber,
+  isCbrFile,
+  listStorageFiles,
+  groupVolumes
+} from "./api.js";
+import {
+  saveProgress,
+  getProgressEntry,
+  removeProgress,
+  listRecentProgress,
+  isFavorite,
+  toggleFavorite
+} from "./store.js";
+import { openCbrReader } from "./cbr-reader.js";
 import { openPdfReader } from "./pdf-reader.js";
-// ==========================================
-// MANGASGST
-// Catálogo + Supabase + leitor CBR por páginas
-// ==========================================
-
-Archive.init({
-  workerUrl: "./vendor/libarchive/worker-bundle.js"
-});
-
-console.log("MANGASGST: script carregado");
-console.log("LIBARCHIVE importada:", Archive);
 
 // ==========================================
-// CONFIGURAÇÃO SUPABASE
+// DADOS
 // ==========================================
 
-const SUPABASE_URL = "https://nrupuekyejolokhyffln.supabase.co";
-const SUPABASE_KEY = "sb_publishable_YirVPPQVVxNnrOvyloaiKQ_lTACszqI";
-const BUCKET = "mangas";
-const PAGE_SIZE = 100;
+const BASE_TITLE = document.title;
 
-// Pastas das obras
 const WORKS = Object.fromEntries(
   CATALOG.map(work => [
     work.id,
@@ -33,242 +44,225 @@ const WORKS = Object.fromEntries(
   ])
 );
 
-// ==========================================
-// ELEMENTOS DO CATÁLOGO
-// ==========================================
+// Estado de cada obra: loading | ready | error
+const workState = Object.fromEntries(
+  Object.keys(WORKS).map(id => [
+    id,
+    { status: "loading", files: [], volumes: [] }
+  ])
+);
 
-const volumeGrid = document.getElementById("volumeGrid");
-const workDetails = document.getElementById("workDetails");
-const volumeCount = document.getElementById("volumeCount");
-const libraryCount = document.getElementById("libraryCount");
-const searchInput = document.getElementById("searchInput");
-const catalogGrid = document.getElementById("catalogGrid");
-
-// ==========================================
-// ESTADO DO CATÁLOGO
-// ==========================================
+const filters = { search: "", category: "all", sort: "default" };
 
 let activeWork = null;
+let renderedKey = "";
+let lastTrigger = null;
+let lastTriggerPartId = null;
 
-const workFiles = Object.fromEntries(
-  Object.keys(WORKS).map(key => [key, []])
-);
-
-const workVolumes = Object.fromEntries(
-  Object.keys(WORKS).map(key => [key, []])
-);
-
-const cbrFileRegistry = new Map();
-let nextCbrFileId = 0;
+const partRegistry = new Map();
+let nextPartId = 0;
 
 // ==========================================
-// ELEMENTOS E ESTADO DO LEITOR CBR
+// ELEMENTOS
 // ==========================================
 
-const readerModal = document.getElementById("readerModal");
-const readerContainer = document.getElementById("readerContainer");
-const readerTitle = document.getElementById("readerTitle");
-const readerFileName = document.getElementById("readerFileName");
-const readerLoading = document.getElementById("readerLoading");
-const readerLoadingText = document.getElementById("readerLoadingText");
-const readerError = document.getElementById("readerError");
-const readerViewport = document.getElementById("readerViewport");
-const cbrPageImage = document.getElementById("cbrPageImage");
-const currentPageInput = document.getElementById("currentPage");
-const totalPagesLabel = document.getElementById("totalPages");
-const readerProgress = document.getElementById("readerProgress");
-const zoomLevel = document.getElementById("zoomLevel");
-const readerDownload = document.getElementById("readerDownload");
+const $ = id => document.getElementById(id);
 
-let activeArchive = null;
-let pageEntries = [];
-let currentPageIndex = 0;
-let currentWorkTitle = "";
-let currentCbrFileName = "";
-let currentPageLoadToken = 0;
-let currentZoom = 1;
-let currentImageUrl = null;
-let cbrFetchController = null;
+const catalogGrid = $("catalogGrid");
+const libraryCount = $("libraryCount");
+const searchInput = $("searchInput");
+const sortSelect = $("sortSelect");
+const categoryButtons = document.querySelectorAll(".category-button");
 
-const pageUrlCache = new Map();
-const activePointers = new Map();
+const continueSection = $("continueSection");
+const continueList = $("continueList");
 
-let swipeStart = null;
-let pinchStartDistance = 0;
-let pinchStartZoom = 1;
-let pinchBaseImageLeft = 0;
-let pinchBaseImageTop = 0;
-let pinchAnchorImageX = 0;
-let pinchAnchorImageY = 0;
-let zoomTranslateX = 0;
-let zoomTranslateY = 0;
-let panLastPoint = null;
-let isPinching = false;
+const workDetails = $("workDetails");
+const workCover = $("workCover");
+const workTitle = $("workTitle");
+const workAuthor = $("workAuthor");
+const workSynopsis = $("workSynopsis");
+const volumeCount = $("volumeCount");
+const volumeGrid = $("volumeGrid");
+const volumeError = $("volumeError");
+const retryButton = $("retryVolumes");
+const backButton = $("backToCatalog");
+
+const menuButton = $("menuButton");
+const navigation = $("mainNav");
 
 // ==========================================
-// FUNÇÕES AUXILIARES
+// TEXTOS E CAPAS
 // ==========================================
 
-function escapeHTML(value) {
-  return String(value).replace(/[&<>"']/g, character => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#039;"
-  })[character]);
+function volumesText(count) {
+  return `${count} ${count === 1 ? "volume disponível" : "volumes disponíveis"}`;
 }
 
-function getFileURL(filePath) {
-  const encodedPath = String(filePath)
-    .split("/")
-    .map(part => encodeURIComponent(part))
-    .join("/");
+function statusMarkup(id) {
+  const state = workState[id];
 
-  return `${SUPABASE_URL}/storage/v1/object/public/${BUCKET}/${encodedPath}`;
-}
-
-function getDownloadURL(filePath) {
-  return `${getFileURL(filePath)}?download`;
-}
-
-function getVolumeNumber(name) {
-  const fileName = String(name);
-  const volumeMatch = fileName.match(/vol(?:ume)?[\s._-]*0*(\d+)/i);
-
-  if (volumeMatch) return Number(volumeMatch[1]);
-
-  const numberMatch = fileName.match(/(\d+)/);
-  return numberMatch ? Number(numberMatch[1]) : 9999;
-}
-
-function getPartNumber(name) {
-  const match = String(name).match(/(?:parte|part)[\s._-]*0*(\d+)/i);
-  return match ? Number(match[1]) : 1;
-}
-
-function isCbrFile(fileName) {
-  return /\.cbr$/i.test(String(fileName));
-}
-
-function formatFileSize(bytes) {
-  if (!Number.isFinite(bytes) || bytes <= 0) return "";
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
-// ==========================================
-// BUSCAR ARQUIVOS NO SUPABASE
-// ==========================================
-
-async function listStorageFiles(prefix) {
-  let allFiles = [];
-  let offset = 0;
-
-  while (true) {
-    const response = await fetch(
-      `${SUPABASE_URL}/storage/v1/object/list/${BUCKET}`,
-      {
-        method: "POST",
-        headers: {
-          apikey: SUPABASE_KEY,
-          Authorization: `Bearer ${SUPABASE_KEY}`,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          prefix,
-          limit: PAGE_SIZE,
-          offset,
-          sortBy: {
-            column: "name",
-            order: "asc"
-          }
-        })
-      }
-    );
-
-    if (!response.ok) {
-      throw new Error(`Erro ao acessar ${prefix}: ${response.status}`);
-    }
-
-    const files = await response.json();
-
-    console.log(
-      `Lote encontrado em ${prefix}:`,
-      files.length,
-      "arquivos"
-    );
-
-    allFiles.push(...files);
-
-    if (files.length < PAGE_SIZE) break;
-
-    offset += PAGE_SIZE;
+  if (state.status === "loading") {
+    return `<span class="skeleton-pill" aria-hidden="true"></span>
+            <span class="sr-only">Carregando volumes...</span>`;
   }
 
-  return allFiles
-    .filter(file =>
-      file.name &&
-      /\.(pdf|cbr)$/i.test(file.name)
-    )
-    .map(file => {
-      const path = file.name.startsWith(prefix)
-        ? file.name
-        : prefix + file.name;
+  if (state.status === "error") return "Erro ao carregar";
 
-      return { ...file, path };
-    });
+  return escapeHTML(volumesText(state.volumes.length));
 }
 
-// ==========================================
-// AGRUPAR VOLUMES E PARTES
-// ==========================================
+function coverImageMarkup(work) {
+  if (!work.cover) return "";
 
-function groupVolumes(files) {
-  const groups = {};
+  return `
+    <img
+      class="cover-image"
+      src="${escapeHTML(work.cover)}"
+      alt="Capa de ${escapeHTML(work.title)}"
+      loading="lazy"
+      decoding="async"
+    >
+  `;
+}
 
-  files.forEach(file => {
-    const number = getVolumeNumber(file.name);
+function setWorkCover(element, work) {
+  element.textContent = "";
+  element.classList.remove("has-image");
 
-    if (number === 9999) {
-      console.warn("Arquivo sem número de volume:", file.name);
-      return;
-    }
+  if (!work.cover) {
+    element.textContent = work.title.toUpperCase();
+    return;
+  }
 
-    if (!groups[number]) {
-      groups[number] = { number, parts: [] };
-    }
+  const image = document.createElement("img");
 
-    groups[number].parts.push(file);
+  image.src = work.cover;
+  image.alt = `Capa de ${work.title}`;
+  image.decoding = "async";
+
+  image.addEventListener("error", () => {
+    element.textContent = work.title.toUpperCase();
+    element.classList.remove("has-image");
   });
 
-  return Object.values(groups)
-    .map(volume => ({
-      ...volume,
-      parts: volume.parts.sort((a, b) => {
-        const difference =
-          getPartNumber(a.name) - getPartNumber(b.name);
-
-        return difference ||
-          a.name.localeCompare(b.name, "pt-BR", { numeric: true });
-      })
-    }))
-    .sort((a, b) => a.number - b.number);
+  element.classList.add("has-image");
+  element.appendChild(image);
 }
 
 // ==========================================
-// GERAR CARDS AUTOMATICAMENTE
+// CARREGAR OBRAS
 // ==========================================
 
-function renderCatalog() {
-  if (!catalogGrid) return;
+let refreshQueued = false;
 
-  catalogGrid.innerHTML = CATALOG.map(work => `
-    <article
-      class="manga-card"
-      data-title="${escapeHTML(work.title)}"
-      data-category="${escapeHTML(work.category)}"
-    >
+function scheduleRefresh() {
+  if (refreshQueued) return;
+
+  refreshQueued = true;
+
+  requestAnimationFrame(() => {
+    refreshQueued = false;
+    renderCatalog();
+  });
+}
+
+async function loadWork(id, { force = false } = {}) {
+  const state = workState[id];
+
+  state.status = "loading";
+  scheduleRefresh();
+
+  if (activeWork === id) renderVolumes();
+
+  try {
+    const files = await listStorageFiles(WORKS[id].folder, { force });
+
+    state.files = files;
+    state.volumes = groupVolumes(files);
+    state.status = "ready";
+  } catch (error) {
+    console.error(`Erro ao carregar "${WORKS[id].title}":`, error);
+
+    state.files = [];
+    state.volumes = [];
+    state.status = "error";
+  }
+
+  scheduleRefresh();
+
+  if (activeWork === id) renderVolumes();
+}
+
+// Uma obra com problema não derruba as demais.
+async function loadAllWorks() {
+  await Promise.allSettled(Object.keys(WORKS).map(id => loadWork(id)));
+}
+
+// ==========================================
+// CATÁLOGO: FILTRAR, ORDENAR E DESENHAR
+// ==========================================
+
+function getVisibleWorks() {
+  const search = normalizeText(filters.search);
+
+  const list = CATALOG.filter(work => {
+    const state = workState[work.id];
+
+    // Esconde obras que carregaram, mas não têm nenhum volume.
+    if (state.status === "ready" && state.volumes.length === 0) return false;
+
+    if (filters.category === "favorites") {
+      if (!isFavorite(work.id)) return false;
+    } else if (
+      filters.category !== "all" &&
+      work.category !== filters.category
+    ) {
+      return false;
+    }
+
+    if (search) {
+      const haystack = normalizeText(`${work.title} ${work.author}`);
+      if (!haystack.includes(search)) return false;
+    }
+
+    return true;
+  });
+
+  const byTitle = (a, b) => a.title.localeCompare(b.title, "pt-BR");
+  const yearOf = work => Number(work.year) || 0;
+
+  switch (filters.sort) {
+    case "az":
+      list.sort(byTitle);
+      break;
+    case "za":
+      list.sort((a, b) => byTitle(b, a));
+      break;
+    case "newest":
+      list.sort((a, b) => yearOf(b) - yearOf(a));
+      break;
+    case "oldest":
+      list.sort((a, b) => yearOf(a) - yearOf(b));
+      break;
+    default:
+      break;
+  }
+
+  return list;
+}
+
+function favoriteLabel(work, active) {
+  return active
+    ? `Remover ${work.title} dos favoritos`
+    : `Adicionar ${work.title} aos favoritos`;
+}
+
+function cardMarkup(work) {
+  const favorite = isFavorite(work.id);
+
+  return `
+    <article class="manga-card" data-id="${escapeHTML(work.id)}">
       <div class="cover-container">
         <div class="vagabond-cover">
           <span class="cover-small">${escapeHTML(work.author)}</span>
@@ -276,9 +270,20 @@ function renderCatalog() {
           <span class="cover-number">${escapeHTML(work.year || "")}</span>
           <span class="cover-bottom">MANGASGST</span>
         </div>
+
+        ${coverImageMarkup(work)}
+
         <span class="cover-tag">
           ${work.category === "manga" ? "MANGÁ" : "HQ"}
         </span>
+
+        <button
+          class="favorite-button${favorite ? " is-active" : ""}"
+          type="button"
+          data-favorite-id="${escapeHTML(work.id)}"
+          aria-pressed="${favorite}"
+          aria-label="${escapeHTML(favoriteLabel(work, favorite))}"
+        >${favorite ? "★" : "☆"}</button>
       </div>
 
       <div class="card-content">
@@ -292,144 +297,155 @@ function renderCatalog() {
 
         <div class="card-footer">
           <span
-            class="volume-status"
-            id="${escapeHTML(work.id.toLowerCase())}Status"
-          >Carregando volumes...</span>
+            class="volume-status${workState[work.id].status === "error" ? " is-error" : ""}"
+            data-status-for="${escapeHTML(work.id)}"
+          >${statusMarkup(work.id)}</span>
 
           <button
             class="read-button"
             type="button"
             data-work-id="${escapeHTML(work.id)}"
-          >
-            Ver obra →
-          </button>
+          >Ver obra →</button>
         </div>
       </div>
     </article>
-  `).join("");
+  `;
+}
 
-  // Registra o clique diretamente em cada botão recém-criado.
-  catalogGrid.querySelectorAll("button[data-work-id]").forEach(button => {
-    button.addEventListener("click", () => {
-      const workId = button.dataset.workId;
+function emptyMessage() {
+  const search = searchInput.value.trim();
 
-      if (!WORKS[workId]) {
-        console.error("Obra não encontrada no catálogo:", workId);
-        return;
-      }
+  if (filters.category === "favorites" && !search) {
+    return "Você ainda não favoritou nenhuma obra. Toque na ☆ de um card para salvar aqui.";
+  }
 
-      openWork(workId);
-    });
+  if (search) {
+    return `Nenhuma obra encontrada para "${escapeHTML(search)}".`;
+  }
+
+  return "Nenhuma obra disponível no momento.";
+}
+
+function updateLibraryCount(total) {
+  libraryCount.textContent = `${total} ${total === 1 ? "obra" : "obras"}`;
+}
+
+// Atualiza só o texto de status (sem refazer os cards).
+function updateCardStatuses() {
+  catalogGrid.querySelectorAll("[data-status-for]").forEach(element => {
+    const id = element.dataset.statusFor;
+
+    if (!workState[id]) return;
+
+    element.innerHTML = statusMarkup(id);
+    element.classList.toggle("is-error", workState[id].status === "error");
   });
 }
-// ==========================================
-// CARREGAR AS OBRAS
-// ==========================================
 
-async function loadVolumes() {
-  try {
-    if (volumeGrid) {
-      volumeGrid.innerHTML = "<p>Carregando biblioteca...</p>";
-    }
+function renderCatalog({ force = false } = {}) {
+  const visible = getVisibleWorks();
+  const key = `${filters.category}|${filters.sort}|${visible.map(work => work.id).join(",")}`;
 
-    const works = Object.keys(WORKS);
+  updateLibraryCount(visible.length);
 
-    const results = await Promise.all(
-      works.map(key => listStorageFiles(WORKS[key].folder))
-    );
-
-    works.forEach((key, index) => {
-      workFiles[key] = results[index];
-      workVolumes[key] = groupVolumes(results[index]);
-
-      const status = document.getElementById(
-        `${key.toLowerCase()}Status`
-      );
-
-      if (status) {
-        status.textContent =
-          `${workVolumes[key].length} volumes disponíveis`;
-      }
-
-      console.log(`${WORKS[key].title}:`, workVolumes[key]);
-      console.log("TOTAL DE ARQUIVOS:", key, workFiles[key].length);
-    });
-
-    if (libraryCount) {
-      const totalWorks = works.filter(
-        key => workVolumes[key].length > 0
-      ).length;
-
-      libraryCount.textContent =
-        `${totalWorks} ${totalWorks === 1 ? "obra" : "obras"}`;
-    }
-
-    if (activeWork) renderVolumes();
-
-  } catch (error) {
-    console.error("Erro ao carregar biblioteca:", error);
-
-    if (volumeGrid) {
-      volumeGrid.innerHTML =
-        "<p>Erro ao carregar os volumes. Verifique o Supabase.</p>";
-    }
-  }
-}
-
-// ==========================================
-// ABRIR DETALHES DA OBRA
-// ==========================================
-
-function openWork(work) {
-  const selected = WORKS[work];
-
-  if (!selected || !workDetails) {
-    console.error("Não foi possível abrir a obra:", work);
+  if (!force && key === renderedKey) {
+    updateCardStatuses();
     return;
   }
 
-  activeWork = work;
+  renderedKey = key;
 
-  const titleElement =
-    workDetails.querySelector(".work-information h2");
-
-  const authorElement =
-    workDetails.querySelector(".work-information > p");
-
-  const synopsisElement =
-    workDetails.querySelector(".work-synopsis");
-
-  const coverElement =
-    workDetails.querySelector(".work-cover-placeholder");
-
-  if (titleElement) {
-    titleElement.textContent = selected.title;
+  if (!visible.length) {
+    catalogGrid.innerHTML = `<p class="empty-message">${emptyMessage()}</p>`;
+    return;
   }
 
-  if (authorElement) {
-    authorElement.textContent = selected.author;
-  }
-
-  if (coverElement) {
-    coverElement.textContent = selected.title.toUpperCase();
-  }
-
-  if (synopsisElement) {
-    synopsisElement.textContent = selected.synopsis || "";
-  }
-
-  workDetails.hidden = false;
-
-  renderVolumes();
-
-  workDetails.scrollIntoView({
-    behavior: "smooth",
-    block: "start"
-  });
+  catalogGrid.innerHTML = visible.map(cardMarkup).join("");
 }
 
+// Se a imagem da capa falhar, volta para a capa tipográfica.
+catalogGrid.addEventListener(
+  "error",
+  event => {
+    if (event.target.classList?.contains("cover-image")) {
+      event.target.remove();
+    }
+  },
+  true
+);
+
+catalogGrid.addEventListener("click", event => {
+  const favoriteButton = event.target.closest("[data-favorite-id]");
+
+  if (favoriteButton) {
+    const id = favoriteButton.dataset.favoriteId;
+    const work = WORKS[id];
+
+    if (!work) return;
+
+    const active = toggleFavorite(id);
+
+    if (filters.category === "favorites") {
+      renderCatalog({ force: true });
+    } else {
+      favoriteButton.classList.toggle("is-active", active);
+      favoriteButton.setAttribute("aria-pressed", String(active));
+      favoriteButton.setAttribute("aria-label", favoriteLabel(work, active));
+      favoriteButton.textContent = active ? "★" : "☆";
+    }
+
+    return;
+  }
+
+  const workButton = event.target.closest("[data-work-id]");
+
+  if (workButton) {
+    const id = workButton.dataset.workId;
+
+    if (!WORKS[id]) {
+      console.error("Obra não encontrada no catálogo:", id);
+      return;
+    }
+
+    lastTrigger = workButton;
+    location.hash = `obra-${encodeURIComponent(id)}`;
+  }
+});
+
 // ==========================================
-// EXIBIR VOLUMES
+// PESQUISA, CATEGORIAS E ORDENAÇÃO
+// ==========================================
+
+searchInput.addEventListener(
+  "input",
+  debounce(() => {
+    filters.search = searchInput.value;
+    renderCatalog({ force: true });
+  }, 120)
+);
+
+categoryButtons.forEach(button => {
+  button.addEventListener("click", () => {
+    categoryButtons.forEach(item => {
+      item.classList.remove("active");
+      item.setAttribute("aria-pressed", "false");
+    });
+
+    button.classList.add("active");
+    button.setAttribute("aria-pressed", "true");
+
+    filters.category = button.dataset.category;
+    renderCatalog({ force: true });
+  });
+});
+
+sortSelect.addEventListener("change", () => {
+  filters.sort = sortSelect.value;
+  renderCatalog({ force: true });
+});
+
+// ==========================================
+// DETALHES DA OBRA E VOLUMES
 // ==========================================
 
 function renderDownloadIcon() {
@@ -445,86 +461,95 @@ function renderDownloadIcon() {
   `;
 }
 
-function renderPart(file, title, volumeNumber) {
+function renderPart(file, work, volumeNumber) {
   const partNumber = getPartNumber(file.name);
-  const fileURL = getFileURL(file.path);
   const downloadURL = getDownloadURL(file.path);
-  const isCbr = isCbrFile(file.name);
+  const registryId = String(++nextPartId);
 
-  let readControl;
+  partRegistry.set(registryId, {
+    path: file.path,
+    name: file.name,
+    size: file.size,
+    type: isCbrFile(file.name) ? "cbr" : "pdf",
+    workId: work.id,
+    title: work.title,
+    volumeNumber,
+    partNumber
+  });
 
-  if (isCbr) {
-    const registryId = String(++nextCbrFileId);
+  const saved = getProgressEntry(file.path);
+  const canResume = saved && saved.page > 1 && saved.page < saved.total;
 
-    cbrFileRegistry.set(registryId, {
-      file,
-      title,
-      volumeNumber,
-      partNumber
-    });
+  const label = canResume
+    ? `Continuar parte ${partNumber} · p. ${saved.page}`
+    : `Ler parte ${partNumber}`;
 
-    readControl = `
-      <button
-        class="read-volume cbr-read-button"
-        type="button"
-        data-cbr-id="${registryId}"
-      >
-        Ler parte ${partNumber}
-      </button>
-    `;
-  
-  } else {
-    readControl = `
-      <button
-        class="read-volume pdf-read-button"
-        type="button"
-        data-pdf-url="${escapeHTML(fileURL)}"
-        data-pdf-download="${escapeHTML(downloadURL)}"
-        data-pdf-title="${escapeHTML(title)}"
-        data-pdf-filename="${escapeHTML(file.name)}"
-      >
-        Ler parte ${partNumber}
-      </button>
-    `;
-  }
   return `
     <div class="part-item">
-      ${readControl}
+      <button
+        class="read-volume ${isCbrFile(file.name) ? "cbr-read-button" : "pdf-read-button"}"
+        type="button"
+        data-part-id="${registryId}"
+      >${escapeHTML(label)}</button>
 
       <a
         class="download-volume"
         href="${escapeHTML(downloadURL)}"
         aria-label="Baixar ${escapeHTML(file.name)}"
         title="Baixar arquivo"
-      >
-        ${renderDownloadIcon()}
-      </a>
+      >${renderDownloadIcon()}</a>
     </div>
   `;
 }
 
+function renderVolumeSkeleton() {
+  volumeGrid.innerHTML = Array.from({ length: 6 }, () => `
+    <div class="volume-item skeleton" aria-hidden="true">
+      <div class="skeleton-block cover"></div>
+      <div class="skeleton-block line"></div>
+      <div class="skeleton-block line short"></div>
+    </div>
+  `).join("");
+}
+
 function renderVolumes() {
-  if (!activeWork || !volumeGrid) return;
+  if (!activeWork) return;
 
-  const volumes = workVolumes[activeWork] || [];
-  const title = WORKS[activeWork].title;
+  const work = WORKS[activeWork];
+  const state = workState[activeWork];
 
-  cbrFileRegistry.clear();
-  nextCbrFileId = 0;
+  partRegistry.clear();
+  nextPartId = 0;
 
-  if (volumeCount) {
-    volumeCount.textContent =
-      `${volumes.length} volumes disponíveis`;
-  }
+  volumeError.hidden = true;
+  retryButton.hidden = true;
+  volumeGrid.setAttribute("aria-busy", String(state.status === "loading"));
 
-  if (volumes.length === 0) {
-    volumeGrid.innerHTML =
-      "<p>Nenhum volume encontrado nesta coleção.</p>";
-
+  if (state.status === "loading") {
+    volumeCount.textContent = "Buscando volumes...";
+    renderVolumeSkeleton();
     return;
   }
 
-  volumeGrid.innerHTML = volumes.map(volume => `
+  if (state.status === "error") {
+    volumeCount.textContent = "Não foi possível carregar";
+    volumeGrid.innerHTML = "";
+    volumeError.textContent =
+      "Não foi possível carregar os volumes desta obra. Verifique sua conexão e tente novamente.";
+    volumeError.hidden = false;
+    retryButton.hidden = false;
+    return;
+  }
+
+  volumeCount.textContent = volumesText(state.volumes.length);
+
+  if (!state.volumes.length) {
+    volumeGrid.innerHTML =
+      '<p class="loading-message">Nenhum volume encontrado nesta coleção.</p>';
+    return;
+  }
+
+  volumeGrid.innerHTML = state.volumes.map(volume => `
     <article class="volume-item">
 
       <div class="volume-cover">
@@ -534,7 +559,7 @@ function renderVolumes() {
 
       <div class="volume-info">
         <h3>
-          ${escapeHTML(title)}
+          ${escapeHTML(work.title)}
           Vol. ${String(volume.number).padStart(3, "0")}
         </h3>
 
@@ -544,9 +569,7 @@ function renderVolumes() {
         </p>
 
         <div class="volume-actions">
-          ${volume.parts.map(file =>
-            renderPart(file, title, volume.number)
-          ).join("")}
+          ${volume.parts.map(file => renderPart(file, work, volume.number)).join("")}
         </div>
       </div>
 
@@ -554,1022 +577,299 @@ function renderVolumes() {
   `).join("");
 }
 
-// ==========================================
-// LEITOR CBR — LISTAGEM E EXTRAÇÃO GRADUAL
-// ==========================================
+function showWork(id) {
+  const work = WORKS[id];
 
-function collectCompressedImages(
-  tree,
-  parentPath = "",
-  result = []
-) {
-  if (!tree || typeof tree !== "object") return result;
+  if (!work) return;
 
-  for (const [name, value] of Object.entries(tree)) {
-    const path = parentPath
-      ? `${parentPath}/${name}`
-      : name;
+  const isNewWork = activeWork !== id;
 
-    if (value && typeof value.extract === "function") {
-      if (/\.(jpg|jpeg|png|webp|gif|bmp)$/i.test(path)) {
-        result.push({
-          path,
-          compressedFile: value
-        });
-      }
+  activeWork = id;
 
-      continue;
-    }
+  workTitle.textContent = work.title;
+  workAuthor.textContent = work.author;
+  workSynopsis.textContent = work.synopsis || "";
+  setWorkCover(workCover, work);
 
-    if (value && typeof value === "object") {
-      collectCompressedImages(value, path, result);
-    }
+  document.title = `${work.title} — mangasGST`;
+
+  workDetails.hidden = false;
+
+  // Se a última tentativa falhou, tenta de novo ao abrir a obra.
+  if (workState[id].status === "error") {
+    loadWork(id, { force: true });
+  } else {
+    renderVolumes();
   }
 
-  return result;
-}
-
-function setReaderLoading(message) {
-  if (readerLoadingText) {
-    readerLoadingText.textContent = message;
-  }
-
-  if (readerLoading) readerLoading.hidden = false;
-  if (cbrPageImage) cbrPageImage.hidden = true;
-}
-
-function showReaderError(message) {
-  if (readerLoading) readerLoading.hidden = true;
-  if (cbrPageImage) cbrPageImage.hidden = true;
-
-  if (readerError) {
-    readerError.textContent = message;
-    readerError.hidden = false;
+  if (isNewWork) {
+    workDetails.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 }
 
-function hideReaderError() {
-  if (readerError) {
-    readerError.textContent = "";
-    readerError.hidden = true;
-  }
-}
+function hideWork() {
+  if (!activeWork) return;
 
-function updateReaderControls() {
-  const total = pageEntries.length;
-  const displayedPage = total ? currentPageIndex + 1 : 0;
-
-  if (currentPageInput) {
-    currentPageInput.value = String(displayedPage);
-    currentPageInput.max = String(total || 1);
-  }
-
-  if (totalPagesLabel) {
-    totalPagesLabel.textContent = String(total);
-  }
-
-  if (readerProgress) {
-    readerProgress.style.width = total
-      ? `${(displayedPage / total) * 100}%`
-      : "0%";
-  }
-
-  const prevButton = document.getElementById("prevPage");
-  const nextButton = document.getElementById("nextPage");
-
-  if (prevButton) prevButton.disabled = displayedPage <= 1;
-  if (nextButton) nextButton.disabled = displayedPage >= total;
-}
-
-function distanceBetweenPoints(first, second) {
-  const dx = first.x - second.x;
-  const dy = first.y - second.y;
-
-  return Math.hypot(dx, dy);
+  activeWork = null;
+  workDetails.hidden = true;
+  partRegistry.clear();
+  document.title = BASE_TITLE;
 }
 
 // ==========================================
-// ZOOM FOCAL
+// ROTAS POR HASH (#obra-ID)
 // ==========================================
 
-function applyZoomTransform() {
-  if (!cbrPageImage) return;
-
-  cbrPageImage.style.transformOrigin = "0 0";
-
-  cbrPageImage.style.transform =
-    `translate3d(${zoomTranslateX}px, ${zoomTranslateY}px, 0) scale(${currentZoom})`;
-
-  if (zoomLevel) {
-    zoomLevel.textContent =
-      `${Math.round(currentZoom * 100)}%`;
-  }
-}
-
-function setZoom(value, focalPoint = null) {
-  const nextZoom = Math.min(3, Math.max(1, value));
-
-  if (!cbrPageImage || !readerViewport) {
-    currentZoom = nextZoom;
-
-    if (zoomLevel) {
-      zoomLevel.textContent =
-        `${Math.round(currentZoom * 100)}%`;
-    }
-
-    return;
-  }
-
-  if (nextZoom <= 1) {
-    currentZoom = 1;
-    zoomTranslateX = 0;
-    zoomTranslateY = 0;
-    applyZoomTransform();
-    return;
-  }
-
-  const viewportRect = readerViewport.getBoundingClientRect();
-  const imageRect = cbrPageImage.getBoundingClientRect();
-
-  const anchor = focalPoint || {
-    x: imageRect.left - viewportRect.left + imageRect.width / 2,
-    y: imageRect.top - viewportRect.top + imageRect.height / 2
-  };
-
-  const baseLeft =
-    imageRect.left - viewportRect.left - zoomTranslateX;
-
-  const baseTop =
-    imageRect.top - viewportRect.top - zoomTranslateY;
-
-  const imagePointX =
-    (anchor.x - baseLeft - zoomTranslateX) / currentZoom;
-
-  const imagePointY =
-    (anchor.y - baseTop - zoomTranslateY) / currentZoom;
-
-  currentZoom = nextZoom;
-
-  zoomTranslateX =
-    anchor.x - baseLeft - imagePointX * currentZoom;
-
-  zoomTranslateY =
-    anchor.y - baseTop - imagePointY * currentZoom;
-
-  applyZoomTransform();
-}
-
-function beginPinch(points) {
-  if (!cbrPageImage || !readerViewport || points.length < 2) return;
-
-  const viewportRect = readerViewport.getBoundingClientRect();
-  const imageRect = cbrPageImage.getBoundingClientRect();
-
-  const first = points[0];
-  const second = points[1];
-
-  pinchStartDistance = distanceBetweenPoints(first, second);
-  pinchStartZoom = currentZoom;
-
-  const midpointX =
-    ((first.x + second.x) / 2) - viewportRect.left;
-
-  const midpointY =
-    ((first.y + second.y) / 2) - viewportRect.top;
-
-  pinchBaseImageLeft =
-    imageRect.left - viewportRect.left - zoomTranslateX;
-
-  pinchBaseImageTop =
-    imageRect.top - viewportRect.top - zoomTranslateY;
-
-  pinchAnchorImageX =
-    (midpointX - pinchBaseImageLeft - zoomTranslateX) / currentZoom;
-
-  pinchAnchorImageY =
-    (midpointY - pinchBaseImageTop - zoomTranslateY) / currentZoom;
-
-  isPinching = pinchStartDistance > 0;
-  panLastPoint = null;
-}
-
-function updatePinch(points) {
-  if (
-    !isPinching ||
-    points.length < 2 ||
-    pinchStartDistance <= 0 ||
-    !readerViewport
-  ) {
-    return;
-  }
-
-  const first = points[0];
-  const second = points[1];
-
-  const viewportRect = readerViewport.getBoundingClientRect();
-
-  const midpointX =
-    ((first.x + second.x) / 2) - viewportRect.left;
-
-  const midpointY =
-    ((first.y + second.y) / 2) - viewportRect.top;
-
-  const currentDistance =
-    distanceBetweenPoints(first, second);
-
-  currentZoom = Math.min(
-    3,
-    Math.max(
-      1,
-      pinchStartZoom * (currentDistance / pinchStartDistance)
-    )
-  );
-
-  // O mesmo ponto original da imagem permanece sob o ponto
-  // médio entre os dedos, independentemente da região ampliada.
-
-  zoomTranslateX =
-    midpointX -
-    pinchBaseImageLeft -
-    pinchAnchorImageX * currentZoom;
-
-  zoomTranslateY =
-    midpointY -
-    pinchBaseImageTop -
-    pinchAnchorImageY * currentZoom;
-
-  if (currentZoom <= 1) {
-    zoomTranslateX = 0;
-    zoomTranslateY = 0;
-  }
-
-  applyZoomTransform();
-}
-
-// ==========================================
-// CACHE DE PÁGINAS
-// ==========================================
-
-function revokeCachedPageUrls(keepIndex) {
-  for (const [index, cachedValue] of pageUrlCache.entries()) {
-    if (Math.abs(index - keepIndex) <= 1) continue;
-
-    if (typeof cachedValue === "string") {
-      URL.revokeObjectURL(cachedValue);
-    }
-
-    pageUrlCache.delete(index);
-  }
-}
-
-async function getPageObjectURL(index) {
-  if (pageUrlCache.has(index)) {
-    return await pageUrlCache.get(index);
-  }
-
-  const extractionPromise = (async () => {
-    const extractedFile =
-      await pageEntries[index].compressedFile.extract();
-
-    const objectURL = URL.createObjectURL(extractedFile);
-
-    pageUrlCache.set(index, objectURL);
-
-    if (Math.abs(index - currentPageIndex) > 1) {
-      URL.revokeObjectURL(objectURL);
-      pageUrlCache.delete(index);
-    }
-
-    return objectURL;
-  })();
-
-  pageUrlCache.set(index, extractionPromise);
-
-  try {
-    return await extractionPromise;
-  } catch (error) {
-    pageUrlCache.delete(index);
-    throw error;
-  }
-}
-
-async function prefetchNextPage(index) {
-  const nextIndex = index + 1;
-
-  if (
-    nextIndex >= pageEntries.length ||
-    pageUrlCache.has(nextIndex)
-  ) {
-    return;
-  }
-
-  try {
-    await getPageObjectURL(nextIndex);
-    revokeCachedPageUrls(currentPageIndex);
-  } catch (error) {
-    console.warn(
-      "Não foi possível antecipar a próxima página:",
-      error
-    );
-  }
-}
-// ==========================================
-// MOSTRAR PÁGINA
-// ==========================================
-
-async function showCbrPage(index, direction = 0) {
-  if (index < 0 || index >= pageEntries.length) return;
-
-  currentPageIndex = index;
-  currentPageLoadToken += 1;
-
-  const loadToken = currentPageLoadToken;
-
-  hideReaderError();
-
-  updateReaderControls();
-  setReaderLoading(
-    `Carregando página ${index + 1} de ${pageEntries.length}...`
-  );
-
-  setZoom(1);
-
-  try {
-    const objectURL = await getPageObjectURL(index);
-
-    if (loadToken !== currentPageLoadToken) return;
-
-    if (cbrPageImage) {
-      cbrPageImage.src = objectURL;
-      cbrPageImage.alt =
-        `Página ${index + 1} de ${currentCbrFileName}`;
-
-      cbrPageImage.classList.remove(
-        "page-enter-from-left",
-        "page-enter-from-right"
-      );
-
-      void cbrPageImage.offsetWidth;
-
-      cbrPageImage.classList.add(
-        direction >= 0
-          ? "page-enter-from-right"
-          : "page-enter-from-left"
-      );
-
-      cbrPageImage.hidden = false;
-
-      cbrPageImage.style.transformOrigin = "0 0";
-
-      cbrPageImage.style.transform =
-        "translate3d(0px, 0px, 0) scale(1)";
-    }
-
-    currentImageUrl = objectURL;
-
-    if (readerLoading) {
-      readerLoading.hidden = true;
-    }
-
-    revokeCachedPageUrls(index);
-    updateReaderControls();
-
-    prefetchNextPage(index);
-
-  } catch (error) {
-    console.error("Erro ao extrair página do CBR:", error);
-
-    if (loadToken === currentPageLoadToken) {
-      showReaderError(
-        "Não foi possível extrair esta página. Feche o leitor e tente abrir o volume novamente."
-      );
-    }
-  }
-}
-
-// ==========================================
-// RESETAR LEITOR
-// ==========================================
-
-function resetReaderState() {
-  currentPageLoadToken += 1;
-
-  if (cbrFetchController) {
-    cbrFetchController.abort();
-    cbrFetchController = null;
-  }
-
-  if (cbrPageImage) {
-    cbrPageImage.removeAttribute("src");
-    cbrPageImage.hidden = true;
-
-    cbrPageImage.style.transformOrigin = "0 0";
-
-    cbrPageImage.style.transform =
-      "translate3d(0px, 0px, 0) scale(1)";
-
-    cbrPageImage.classList.remove(
-      "page-enter-from-left",
-      "page-enter-from-right"
-    );
-  }
-
-  for (const cachedValue of pageUrlCache.values()) {
-    if (typeof cachedValue === "string") {
-      URL.revokeObjectURL(cachedValue);
-    }
-  }
-
-  pageUrlCache.clear();
-
-  activeArchive = null;
-  pageEntries = [];
-  currentPageIndex = 0;
-  currentImageUrl = null;
-  currentZoom = 1;
-
-  zoomTranslateX = 0;
-  zoomTranslateY = 0;
-
-  pinchStartDistance = 0;
-  pinchStartZoom = 1;
-
-  pinchAnchorImageX = 0;
-  pinchAnchorImageY = 0;
-
-  panLastPoint = null;
-  activePointers.clear();
-  swipeStart = null;
-  isPinching = false;
-
-  hideReaderError();
-  updateReaderControls();
-}
-
-// ==========================================
-// ABRIR CBR
-// ==========================================
-
-async function openCbrReader(registeredFile) {
-  if (!readerModal || !registeredFile) return;
-
-  resetReaderState();
-
-  currentWorkTitle = registeredFile.title;
-  currentCbrFileName = registeredFile.file.name;
-
-  if (readerTitle) {
-    readerTitle.textContent = currentWorkTitle;
-  }
-
-  if (readerFileName) {
-    readerFileName.textContent =
-      `${currentCbrFileName} · ${formatFileSize(registeredFile.file.metadata?.size)}`;
-  }
-
-  if (readerDownload) {
-    readerDownload.href =
-      getDownloadURL(registeredFile.file.path);
-
-    readerDownload.download =
-      registeredFile.file.name;
-  }
-
-  readerModal.hidden = false;
-
-  document.body.classList.add("reader-open");
-
-  setReaderLoading("Baixando o volume do Supabase...");
-  updateReaderControls();
-
-  cbrFetchController = new AbortController();
-
-  try {
-    const response = await fetch(
-      getFileURL(registeredFile.file.path),
-      {
-        signal: cbrFetchController.signal
-      }
-    );
-
-    if (!response.ok) {
-      throw new Error(
-        `O Supabase respondeu com o erro ${response.status}.`
-      );
-    }
-
-    const blob = await response.blob();
-
-    if (!blob.size) {
-      throw new Error("O arquivo baixado está vazio.");
-    }
-
-    setReaderLoading("Preparando o arquivo CBR...");
-
-    const archiveFile = new File(
-      [blob],
-      registeredFile.file.name,
-      {
-        type: blob.type || "application/x-rar-compressed"
-      }
-    );
-
-    activeArchive = await Archive.open(archiveFile);
-
-    setReaderLoading("Lendo a lista de páginas...");
-
-    const fileTree = await activeArchive.getFilesObject();
-
-    pageEntries = collectCompressedImages(fileTree);
-
-    pageEntries.sort((a, b) =>
-      a.path.localeCompare(
-        b.path,
-        "pt-BR",
-        {
-          numeric: true,
-          sensitivity: "base"
-        }
-      )
-    );
-
-    if (!pageEntries.length) {
-      throw new Error(
-        "Não encontrei imagens JPG, PNG, WEBP ou GIF dentro deste CBR."
-      );
-    }
-
-    if (readerFileName) {
-      readerFileName.textContent =
-        `${currentCbrFileName} · ${pageEntries.length} páginas`;
-    }
-
-    await showCbrPage(0, 1);
-
-  } catch (error) {
-    if (error.name === "AbortError") return;
-
-    console.error("Erro ao abrir o CBR:", error);
-
-    showReaderError(
-      error.message ||
-      "Não foi possível abrir este arquivo CBR."
-    );
-
-  } finally {
-    cbrFetchController = null;
-  }
-}
-
-// ==========================================
-// FECHAR LEITOR
-// ==========================================
-
-function closeCbrReader() {
-  resetReaderState();
-
-  if (readerModal) {
-    readerModal.hidden = true;
-  }
-
-  document.body.classList.remove("reader-open");
-}
-
-// ==========================================
-// NAVEGAÇÃO
-// ==========================================
-
-function goToNextPage() {
-  if (currentZoom > 1.05) return;
-
-  if (currentPageIndex < pageEntries.length - 1) {
-    showCbrPage(currentPageIndex + 1, 1);
-  }
-}
-
-function goToPreviousPage() {
-  if (currentZoom > 1.05) return;
-
-  if (currentPageIndex > 0) {
-    showCbrPage(currentPageIndex - 1, -1);
-  }
-}
-
-// ==========================================
-// GESTOS: PINÇA, ARRASTAR E DESLIZAR
-// ==========================================
-
-if (readerViewport) {
-  readerViewport.addEventListener("pointerdown", event => {
-    if (readerModal?.hidden) return;
-
-    if (
-      event.pointerType === "mouse" &&
-      event.button !== 0
-    ) {
-      return;
-    }
+function routeFromHash() {
+  const match = location.hash.match(/^#obra-(.+)$/);
+
+  if (match) {
+    let id = "";
 
     try {
-      readerViewport.setPointerCapture(event.pointerId);
+      id = decodeURIComponent(match[1]);
     } catch (_) {}
 
-    activePointers.set(event.pointerId, {
-      x: event.clientX,
-      y: event.clientY
-    });
-
-    if (activePointers.size === 1) {
-      swipeStart = {
-        x: event.clientX,
-        y: event.clientY,
-        time: Date.now()
-      };
-
-      panLastPoint = {
-        x: event.clientX,
-        y: event.clientY
-      };
-
-      isPinching = false;
-
-    } else if (activePointers.size === 2) {
-      const points =
-        Array.from(activePointers.values()).slice(0, 2);
-
-      beginPinch(points);
-    }
-  });
-
-  readerViewport.addEventListener("pointermove", event => {
-    if (!activePointers.has(event.pointerId)) return;
-
-    activePointers.set(event.pointerId, {
-      x: event.clientX,
-      y: event.clientY
-    });
-
-    if (activePointers.size >= 2) {
-      const points =
-        Array.from(activePointers.values()).slice(0, 2);
-
-      if (!isPinching) {
-        beginPinch(points);
-      }
-
-      updatePinch(points);
+    if (WORKS[id]) {
+      showWork(id);
       return;
     }
-
-    // Com zoom, um dedo move a imagem.
-    if (currentZoom > 1.05 && panLastPoint) {
-      const deltaX = event.clientX - panLastPoint.x;
-      const deltaY = event.clientY - panLastPoint.y;
-
-      zoomTranslateX += deltaX;
-      zoomTranslateY += deltaY;
-
-      panLastPoint = {
-        x: event.clientX,
-        y: event.clientY
-      };
-
-      applyZoomTransform();
-
-    } else if (panLastPoint) {
-      panLastPoint = {
-        x: event.clientX,
-        y: event.clientY
-      };
-    }
-  });
-
-  function finishPointer(event) {
-    const start = swipeStart;
-    const wasSinglePointer = activePointers.size === 1;
-
-    activePointers.delete(event.pointerId);
-
-    if (
-      wasSinglePointer &&
-      start &&
-      !isPinching &&
-      currentZoom <= 1.05
-    ) {
-      const deltaX = event.clientX - start.x;
-      const deltaY = event.clientY - start.y;
-      const elapsed = Date.now() - start.time;
-
-      const minimumSwipe = elapsed < 250 ? 35 : 55;
-
-      if (
-        Math.abs(deltaX) >= minimumSwipe &&
-        Math.abs(deltaX) > Math.abs(deltaY) * 1.2
-      ) {
-        if (deltaX < 0) {
-          goToNextPage();
-        } else {
-          goToPreviousPage();
-        }
-      }
-    }
-
-    if (activePointers.size === 0) {
-      swipeStart = null;
-      panLastPoint = null;
-      isPinching = false;
-      pinchStartDistance = 0;
-
-    } else if (activePointers.size === 1) {
-      const remaining =
-        Array.from(activePointers.values())[0];
-
-      swipeStart = null;
-
-      panLastPoint = {
-        x: remaining.x,
-        y: remaining.y
-      };
-
-      isPinching = false;
-      pinchStartDistance = 0;
-    }
   }
 
-  readerViewport.addEventListener("pointerup", finishPointer);
-  readerViewport.addEventListener("pointercancel", finishPointer);
-}
-// ==========================================
-// CONTROLES DO LEITOR
-// ==========================================
-
-const closeReaderButton =
-  document.getElementById("closeReader");
-
-const previousPageButton =
-  document.getElementById("prevPage");
-
-const nextPageButton =
-  document.getElementById("nextPage");
-
-const zoomOutButton =
-  document.getElementById("zoomOut");
-
-const zoomInButton =
-  document.getElementById("zoomIn");
-
-const fullscreenReaderButton =
-  document.getElementById("fullscreenReader");
-
-if (closeReaderButton) {
-  closeReaderButton.addEventListener(
-    "click",
-    closeCbrReader
-  );
+  hideWork();
 }
 
-if (previousPageButton) {
-  previousPageButton.addEventListener(
-    "click",
-    goToPreviousPage
-  );
-}
+window.addEventListener("hashchange", routeFromHash);
 
-if (nextPageButton) {
-  nextPageButton.addEventListener(
-    "click",
-    goToNextPage
-  );
-}
-
-if (zoomOutButton) {
-  zoomOutButton.addEventListener(
-    "click",
-    () => setZoom(currentZoom - 0.2)
-  );
-}
-
-if (zoomInButton) {
-  zoomInButton.addEventListener(
-    "click",
-    () => setZoom(currentZoom + 0.2)
-  );
-}
-
-if (currentPageInput) {
-  currentPageInput.addEventListener("change", () => {
-    const requestedPage = Number(currentPageInput.value);
-
-    if (!Number.isFinite(requestedPage)) return;
-    if (!pageEntries.length) return;
-
-    const targetIndex = Math.min(
-      pageEntries.length - 1,
-      Math.max(0, Math.floor(requestedPage) - 1)
-    );
-
-    showCbrPage(
-      targetIndex,
-      targetIndex >= currentPageIndex ? 1 : -1
-    );
-  });
-}
-
-if (fullscreenReaderButton && readerContainer) {
-  fullscreenReaderButton.addEventListener(
-    "click",
-    async () => {
-      try {
-        if (!document.fullscreenElement) {
-          await readerContainer.requestFullscreen();
-        } else {
-          await document.exitFullscreen();
-        }
-      } catch (error) {
-        console.warn(
-          "Tela cheia não disponível:",
-          error
-        );
-      }
-    }
-  );
-}
-
-if (readerModal) {
-  readerModal.addEventListener("click", event => {
-    if (event.target === readerModal) {
-      closeCbrReader();
-    }
-  });
-}
-
-document.addEventListener("keydown", event => {
-  if (readerModal?.hidden) return;
-
-  if (event.key === "Escape") {
-    closeCbrReader();
-  }
-
-  if (event.key === "ArrowRight") {
-    goToNextPage();
-  }
-
-  if (event.key === "ArrowLeft") {
-    goToPreviousPage();
-  }
+backButton.addEventListener("click", () => {
+  location.hash = "biblioteca";
 });
 
-if (volumeGrid) {
-  volumeGrid.addEventListener("click", event => {
+retryButton.addEventListener("click", () => {
+  if (activeWork) loadWork(activeWork, { force: true });
+});
 
-    // ABRIR CBR
-    const cbrButton = event.target.closest("[data-cbr-id]");
+// ==========================================
+// ABRIR LEITORES
+// ==========================================
 
-    if (cbrButton) {
-      const registeredFile =
-        cbrFileRegistry.get(cbrButton.dataset.cbrId);
+function restoreFocus() {
+  // Os botões de volume são redesenhados ao fechar o leitor;
+  // os ids se repetem, então dá para achar o mesmo botão de novo.
+  if (lastTriggerPartId) {
+    const sameButton = volumeGrid.querySelector(
+      `[data-part-id="${lastTriggerPartId}"]`
+    );
 
-      if (registeredFile) {
-        openCbrReader(registeredFile);
-      }
-
+    if (sameButton) {
+      sameButton.focus({ preventScroll: true });
       return;
     }
+  }
 
-    // ABRIR PDF
-    const pdfButton = event.target.closest("[data-pdf-url]");
+  if (lastTrigger && lastTrigger.isConnected) {
+    lastTrigger.focus({ preventScroll: true });
+    return;
+  }
 
-    if (pdfButton) {
-      openPdfReader({
-        url: pdfButton.dataset.pdfUrl,
-        downloadUrl: pdfButton.dataset.pdfDownload,
-        title: pdfButton.dataset.pdfTitle,
-        fileName: pdfButton.dataset.pdfFilename
-      });
-    }
+  const fallback = continueList.querySelector("button");
 
-  });
-}
-// ==========================================
-// VOLTAR AO CATÁLOGO
-// ==========================================
-
-const backToCatalogButton =
-  document.getElementById("backToCatalog");
-
-if (backToCatalogButton) {
-  backToCatalogButton.addEventListener("click", () => {
-    if (workDetails) {
-      workDetails.hidden = true;
-    }
-
-    activeWork = null;
-
-    const librarySection =
-      document.getElementById("biblioteca");
-
-    if (librarySection) {
-      librarySection.scrollIntoView({
-        behavior: "smooth"
-      });
-    }
-  });
-}
-
-// ==========================================
-// PESQUISA
-// ==========================================
-
-function filterCatalog() {
-  if (!searchInput || !catalogGrid) return;
-
-  const search =
-    searchInput.value.toLowerCase().trim();
-
-  const activeCategory =
-    document.querySelector(".category-button.active");
-
-  const category = activeCategory
-    ? activeCategory.dataset.category
-    : "all";
-
-  const cards =
-    catalogGrid.querySelectorAll(".manga-card");
-
-  let visibleCount = 0;
-
-  cards.forEach(card => {
-    const title =
-      (card.dataset.title || "").toLowerCase();
-
-    const cardCategory = card.dataset.category;
-
-    const matchesSearch = title.includes(search);
-
-    const matchesCategory =
-      category === "all" ||
-      category === cardCategory;
-
-    const visible =
-      matchesSearch && matchesCategory;
-
-    card.hidden = !visible;
-
-    if (visible) {
-      visibleCount++;
-    }
-  });
-
-  if (libraryCount) {
-    libraryCount.textContent =
-      `${visibleCount} ${visibleCount === 1 ? "obra" : "obras"}`;
+  if (fallback && !continueSection.hidden) {
+    fallback.focus({ preventScroll: true });
   }
 }
 
-if (searchInput) {
-  searchInput.addEventListener("input", filterCatalog);
+function openPart(part, trigger = null) {
+  lastTrigger = trigger;
+  lastTriggerPartId = trigger?.dataset?.partId || null;
+
+  const saved = getProgressEntry(part.path);
+
+  const startPage =
+    saved && saved.page > 1 && saved.page < saved.total ? saved.page : 1;
+
+  if (startPage > 1) showToast(`Retomando da página ${startPage}`);
+
+  const onPageChange = (page, total) => {
+    saveProgress(part.path, {
+      name: part.name,
+      size: part.size,
+      type: part.type,
+      workId: part.workId,
+      title: part.title,
+      volumeNumber: part.volumeNumber,
+      partNumber: part.partNumber,
+      page,
+      total
+    });
+  };
+
+  const onClose = () => {
+    renderContinue();
+
+    // Atualiza o rótulo "Continuar parte" dos botões da obra aberta.
+    if (activeWork && workState[activeWork].status === "ready") {
+      renderVolumes();
+    }
+
+    restoreFocus();
+  };
+
+  if (part.type === "cbr") {
+    openCbrReader({
+      file: { name: part.name, path: part.path, size: part.size },
+      title: part.title,
+      startPage,
+      onPageChange,
+      onClose
+    });
+  } else {
+    openPdfReader({
+      url: getFileURL(part.path),
+      downloadUrl: getDownloadURL(part.path),
+      title: part.title,
+      fileName: part.name,
+      startPage,
+      onPageChange,
+      onClose
+    });
+  }
 }
 
+volumeGrid.addEventListener("click", event => {
+  const button = event.target.closest("[data-part-id]");
+
+  if (!button) return;
+
+  const part = partRegistry.get(button.dataset.partId);
+
+  if (part) openPart(part, button);
+});
+
 // ==========================================
-// FILTROS DE CATEGORIA
+// CONTINUAR LENDO
 // ==========================================
 
-document.querySelectorAll(".category-button").forEach(button => {
-  button.addEventListener("click", () => {
-    document.querySelectorAll(".category-button").forEach(item => {
-      item.classList.remove("active");
-    });
+function renderContinue() {
+  const items = listRecentProgress(6)
+    .filter(item => item.total && item.page < item.total)
+    .slice(0, 3);
 
-    button.classList.add("active");
-    filterCatalog();
-  });
+  continueSection.hidden = items.length === 0;
+
+  continueList.innerHTML = items.map(item => {
+    const percent = Math.round((item.page / item.total) * 100);
+
+    const volumeLabel = item.volumeNumber
+      ? ` · Vol. ${String(item.volumeNumber).padStart(3, "0")}`
+      : "";
+
+    return `
+      <article class="continue-card">
+        <div class="continue-info">
+          <span class="continue-title">${escapeHTML(item.title || item.name)}${volumeLabel}</span>
+          <span class="continue-meta">
+            Parte ${escapeHTML(item.partNumber || 1)} ·
+            Página ${item.page} de ${item.total}
+          </span>
+          <div class="continue-bar" aria-hidden="true">
+            <span style="width:${percent}%"></span>
+          </div>
+        </div>
+
+        <button
+          class="continue-button"
+          type="button"
+          data-continue-path="${escapeHTML(item.path)}"
+        >Continuar</button>
+
+        <button
+          class="continue-remove"
+          type="button"
+          data-remove-path="${escapeHTML(item.path)}"
+          aria-label="Remover ${escapeHTML(item.title || item.name)} da lista"
+          title="Remover da lista"
+        >✕</button>
+      </article>
+    `;
+  }).join("");
+}
+
+continueList.addEventListener("click", event => {
+  const removeButton = event.target.closest("[data-remove-path]");
+
+  if (removeButton) {
+    removeProgress(removeButton.dataset.removePath);
+    renderContinue();
+
+    if (activeWork && workState[activeWork].status === "ready") {
+      renderVolumes();
+    }
+
+    return;
+  }
+
+  const continueButton = event.target.closest("[data-continue-path]");
+
+  if (!continueButton) return;
+
+  const entry = getProgressEntry(continueButton.dataset.continuePath);
+
+  if (entry) openPart(entry, continueButton);
 });
 
 // ==========================================
 // MENU MOBILE
 // ==========================================
 
-const menuButton =
-  document.getElementById("menuButton");
+function setMenuOpen(open) {
+  navigation.classList.toggle("active", open);
+  menuButton.setAttribute("aria-expanded", String(open));
+  menuButton.setAttribute("aria-label", open ? "Fechar menu" : "Abrir menu");
+}
 
-const navigation =
-  document.querySelector(".navigation");
+menuButton.addEventListener("click", () => {
+  setMenuOpen(!navigation.classList.contains("active"));
+});
 
-if (menuButton && navigation) {
-  menuButton.addEventListener("click", () => {
-    navigation.classList.toggle("active");
-  });
+navigation.querySelectorAll("a").forEach(link => {
+  link.addEventListener("click", () => setMenuOpen(false));
+});
 
-  navigation.querySelectorAll("a").forEach(link => {
-    link.addEventListener("click", () => {
-      navigation.classList.remove("active");
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && navigation.classList.contains("active")) {
+    setMenuOpen(false);
+    menuButton.focus();
+  }
+});
+
+document.addEventListener("click", event => {
+  if (
+    navigation.classList.contains("active") &&
+    !navigation.contains(event.target) &&
+    !menuButton.contains(event.target)
+  ) {
+    setMenuOpen(false);
+  }
+});
+
+// ==========================================
+// APLICATIVO INSTALÁVEL (PWA)
+// ==========================================
+
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(error => {
+      console.warn("Service worker não registrado:", error);
     });
   });
 }
 
 // ==========================================
-// INICIALIZAR SITE
+// INICIALIZAR
 // ==========================================
 
-renderCatalog();
-loadVolumes();
+renderContinue();
+renderCatalog({ force: true });
+routeFromHash();
+loadAllWorks();
