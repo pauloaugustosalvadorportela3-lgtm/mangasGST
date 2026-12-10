@@ -5,9 +5,32 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#08121e">
   <title>mangasGST — Sua biblioteca digital</title>
+
+  <meta name="description" content="Biblioteca digital de mangás e histórias em quadrinhos. Pesquise, favorite e leia online com leitor próprio para CBR e PDF.">
+
+  <!-- Compartilhamento -->
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:site_name" content="mangasGST">
+  <meta property="og:title" content="mangasGST — Sua biblioteca digital">
+  <meta property="og:description" content="Explore mangás e HQs em um só lugar e continue a leitura de onde parou.">
+  <meta name="twitter:card" content="summary">
+
+  <!-- Ícones e aplicativo instalável -->
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="manifest" href="./manifest.json">
+
+  <!-- Fontes (carregadas aqui, sem @import no CSS) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@500;600;700&display=swap">
+
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
+  <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+
   <div class="app">
 
     <!-- CABEÇALHO -->
@@ -17,17 +40,24 @@
         <span>mangas<span class="logo-highlight">GST</span></span>
       </a>
 
-      <nav class="navigation">
+      <nav class="navigation" id="mainNav" aria-label="Principal">
         <a href="#inicio">Início</a>
         <a href="#biblioteca">Biblioteca</a>
         <a href="#sobre">Sobre</a>
       </nav>
 
-      <button class="menu-button" id="menuButton"
-        aria-label="Abrir menu" type="button">☰</button>
+      <button class="menu-button" id="menuButton" type="button"
+        aria-label="Abrir menu" aria-expanded="false"
+        aria-controls="mainNav">☰</button>
     </header>
 
-    <main>
+    <noscript>
+      <p class="noscript-message">
+        O mangasGST precisa de JavaScript para carregar a biblioteca e os leitores.
+      </p>
+    </noscript>
+
+    <main id="conteudo" tabindex="-1">
 
       <!-- APRESENTAÇÃO -->
       <section class="hero" id="inicio">
@@ -55,26 +85,49 @@
             <h2>Sua biblioteca</h2>
             <p>Descubra histórias e acompanhe suas coleções.</p>
           </div>
-          <span class="library-count" id="libraryCount">0 obras</span>
+          <span class="library-count" id="libraryCount" aria-live="polite">0 obras</span>
         </div>
+
+        <!-- CONTINUAR LENDO -->
+        <section class="continue-section" id="continueSection"
+          aria-labelledby="continueHeading" hidden>
+          <span class="eyebrow" id="continueHeading">CONTINUAR LENDO</span>
+          <div class="continue-list" id="continueList"></div>
+        </section>
 
         <div class="search-area">
           <span class="search-icon" aria-hidden="true">⌕</span>
           <input
             type="search"
             id="searchInput"
-            placeholder="Pesquisar mangás e HQs..."
-            aria-label="Pesquisar obras"
+            placeholder="Pesquisar por título ou autor..."
+            aria-label="Pesquisar obras por título ou autor"
+            autocomplete="off"
           >
         </div>
 
-        <div class="category-list">
-          <button class="category-button active"
-            data-category="all" type="button">Todos</button>
-          <button class="category-button"
-            data-category="manga" type="button">Mangás</button>
-          <button class="category-button"
-            data-category="hq" type="button">HQs</button>
+        <div class="filters-row">
+          <div class="category-list" role="group" aria-label="Filtrar por categoria">
+            <button class="category-button active" aria-pressed="true"
+              data-category="all" type="button">Todos</button>
+            <button class="category-button" aria-pressed="false"
+              data-category="manga" type="button">Mangás</button>
+            <button class="category-button" aria-pressed="false"
+              data-category="hq" type="button">HQs</button>
+            <button class="category-button" aria-pressed="false"
+              data-category="favorites" type="button">★ Favoritos</button>
+          </div>
+
+          <label class="sort-field">
+            <span>Ordenar</span>
+            <select id="sortSelect">
+              <option value="default">Padrão</option>
+              <option value="az">A–Z</option>
+              <option value="za">Z–A</option>
+              <option value="newest">Mais recentes</option>
+              <option value="oldest">Mais antigas</option>
+            </select>
+          </label>
         </div>
 
         <!-- CATÁLOGO AUTOMÁTICO -->
@@ -82,26 +135,23 @@
         </div>
 
         <!-- DETALHES DA OBRA -->
-        <section class="work-details" id="workDetails" hidden>
+        <section class="work-details" id="workDetails" aria-label="Detalhes da obra" hidden>
 
           <button class="back-button" id="backToCatalog" type="button">
             ← Voltar à biblioteca
           </button>
 
           <div class="work-header">
-            <div class="work-cover-placeholder">VAGABOND</div>
+            <div class="work-cover-placeholder" id="workCover"></div>
 
             <div class="work-information">
               <span class="eyebrow">COLEÇÃO</span>
-              <h2>Vagabond</h2>
-              <p>Takehiko Inoue</p>
+              <h2 id="workTitle"></h2>
+              <p id="workAuthor"></p>
 
-              <p class="work-synopsis">
-                Inspirado na vida do lendário espadachim Miyamoto Musashi,
-                Vagabond acompanha uma jornada de amadurecimento e descoberta.
-              </p>
+              <p class="work-synopsis" id="workSynopsis"></p>
 
-              <span class="work-volume-count" id="volumeCount">
+              <span class="work-volume-count" id="volumeCount" aria-live="polite">
                 Buscando volumes...
               </span>
             </div>
@@ -114,13 +164,12 @@
             </div>
           </div>
 
-          <div class="volume-grid" id="volumeGrid">
-            <p class="loading-message" id="loadingMessage">
-              Carregando volumes...
-            </p>
-          </div>
+          <div class="volume-grid" id="volumeGrid" aria-busy="true"></div>
 
-          <p class="error-message" id="volumeError" hidden></p>
+          <p class="error-message" id="volumeError" role="alert" hidden></p>
+          <button class="retry-button" id="retryVolumes" type="button" hidden>
+            Tentar novamente
+          </button>
 
         </section>
       </section>
@@ -138,7 +187,8 @@
     </main>
 
     <!-- LEITOR CBR -->
-    <div class="reader-modal" id="readerModal" hidden>
+    <div class="reader-modal" id="readerModal"
+      role="dialog" aria-modal="true" aria-labelledby="readerTitle" hidden>
 
       <div class="reader-container" id="readerContainer">
 
@@ -153,7 +203,7 @@
             type="button" aria-label="Fechar leitor">✕</button>
         </div>
 
-        <div class="reader-floating-controls" aria-label="Controles do leitor CBR">
+        <div class="reader-floating-controls" role="group" aria-label="Controles do leitor CBR">
           <div class="reader-toolbar">
             <button id="prevPage" type="button" disabled
               aria-label="Página anterior" title="Página anterior">‹</button>
@@ -188,14 +238,17 @@
         </div>
 
         <div class="reader-viewport" id="readerViewport"
-          aria-label="Área de leitura. Deslize para a esquerda para avançar e para a direita para voltar.">
+          aria-label="Área de leitura. Deslize ou toque nas bordas para virar a página.">
 
           <div class="reader-loading" id="readerLoading">
             <span class="loading-spinner" aria-hidden="true"></span>
             <p id="readerLoadingText">Preparando sua leitura...</p>
+            <div class="loading-bar" id="readerLoadingBarWrap" hidden>
+              <span id="readerLoadingBar"></span>
+            </div>
           </div>
 
-          <p class="reader-error" id="readerError" hidden></p>
+          <p class="reader-error" id="readerError" role="alert" hidden></p>
 
           <img
             id="cbrPageImage"
@@ -211,14 +264,15 @@
         </div>
 
         <p class="reader-hint">
-          Deslize para a esquerda para avançar · para a direita para voltar
+          Deslize ou toque nas bordas da página para avançar e voltar
         </p>
 
       </div>
     </div>
-   
+
     <!-- LEITOR PDF -->
-    <div class="pdf-reader-modal" id="pdfReaderModal" hidden>
+    <div class="pdf-reader-modal" id="pdfReaderModal"
+      role="dialog" aria-modal="true" aria-labelledby="pdfReaderTitle" hidden>
       <div class="pdf-reader-container" id="pdfReaderContainer">
 
         <header class="pdf-reader-header">
@@ -236,7 +290,16 @@
           >✕</button>
         </header>
 
-        <div class="pdf-reader-toolbar" aria-label="Controles do leitor PDF">
+        <div class="pdf-reader-toolbar" role="group" aria-label="Controles do leitor PDF">
+          <button id="pdfPrevPage" type="button" disabled
+            aria-label="Página anterior" title="Página anterior">‹</button>
+
+          <span class="pdf-page-counter" id="pdfPageCounter"
+            aria-live="polite">0 / 0</span>
+
+          <button id="pdfNextPage" type="button" disabled
+            aria-label="Próxima página" title="Próxima página">›</button>
+
           <button id="pdfZoomOut" type="button"
             aria-label="Diminuir zoom" title="Diminuir zoom">−</button>
           <span id="pdfZoomLevel" aria-live="polite">100%</span>
@@ -258,11 +321,14 @@
 
         <div class="pdf-reader-viewport" id="pdfReaderViewport">
           <div class="pdf-reader-loading" id="pdfReaderLoading">
-            <span class="loading-spinner"></span>
+            <span class="loading-spinner" aria-hidden="true"></span>
             <p id="pdfReaderLoadingText">Preparando sua leitura...</p>
+            <div class="loading-bar" id="pdfReaderLoadingBarWrap" hidden>
+              <span id="pdfReaderLoadingBar"></span>
+            </div>
           </div>
 
-          <p class="pdf-reader-error" id="pdfReaderError" hidden></p>
+          <p class="pdf-reader-error" id="pdfReaderError" role="alert" hidden></p>
 
           <div
             class="pdf-pages"
@@ -276,12 +342,11 @@
         </div>
 
         <p class="pdf-reader-hint">
-          Deslize para a esquerda para avançar · para a direita para voltar
+          Deslize ou toque nas bordas da página para avançar e voltar
         </p>
 
       </div>
     </div>
-    <!-- FIM DO LEITOR PDF -->
 
     <!-- RODAPÉ -->
     <footer class="footer">
@@ -298,4 +363,5 @@
 
   <script type="module" src="./script.js"></script>
 </body>
-</html>
+  </html>
+            
