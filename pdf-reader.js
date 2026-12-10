@@ -200,13 +200,15 @@ async function renderCurrentPage(direction = 0) {
 
     if (token !== pageRenderToken) return;
 
-    const availableWidth = Math.max(280, viewport.clientWidth - 24);
-    const availableHeight = Math.max(300, viewport.clientHeight - 20);
+    // Ajusta cada página à área real do leitor, tanto na vertical
+    // quanto na horizontal. Não impõe um limite arbitrário de 1.5x:
+    // páginas menores também podem ocupar toda a área disponível.
+    const availableWidth = Math.max(1, viewport.clientWidth - 24);
+    const availableHeight = Math.max(1, viewport.clientHeight - 24);
 
     const originalViewport = page.getViewport({ scale: 1 });
 
     const scale = Math.min(
-      1.5,
       availableWidth / originalViewport.width,
       availableHeight / originalViewport.height
     );
@@ -555,4 +557,16 @@ document.addEventListener("keydown", event => {
 
   if (event.key === "ArrowRight") goToPage(currentPage + 1, 1);
   if (event.key === "ArrowLeft") goToPage(currentPage - 1, -1);
+});
+
+// Recalcula o tamanho-base quando a orientação ou a área do leitor mudar.
+let pdfResizeTimer = null;
+window.addEventListener("resize", () => {
+  if (modal.hidden || !pdfDocument) return;
+
+  clearTimeout(pdfResizeTimer);
+  pdfResizeTimer = setTimeout(() => {
+    cancelQualityRender();
+    renderCurrentPage(0);
+  }, 150);
 });
