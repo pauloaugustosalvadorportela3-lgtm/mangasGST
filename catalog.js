@@ -133,16 +133,6 @@ export const CATALOG = [
     folder: "BERSERK",
     category: "manga"
   },
-  {
-    id: "NANA",
-    title: "NANA",
-    author: "Ai Yazawa",
-    year: "2000",
-    cover: "",
-    synopsis: "Duas jovens chamadas Nana se encontram em Tóquio e têm suas vidas conectadas pela música, amizade e escolhas pessoais.",
-    folder: "NANA",
-    category: "manga"
-  },
   
   {
     id: "CRISES_NAS_INFINITAS_TERRAS",
