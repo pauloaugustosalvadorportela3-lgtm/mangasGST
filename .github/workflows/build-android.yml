@@ -1,3 +1,4 @@
+
 name: Build mangasGST APK
 
 on:
@@ -31,12 +32,21 @@ jobs:
       - name: Preparar arquivos do site
         run: |
           mkdir -p www
-          for item in index.html style.css script.js utils.js api.js store.js gestures.js cbr-reader.js pdf-reader.js catalog.js manifest.json sw.js icons vendor; do
+
+          for item in index.html style.css script.js utils.js api.js store.js gestures.js cbr-reader.js pdf-reader.js catalog.js manifest.json sw.js; do
             if [ ! -e "$item" ]; then
-              echo "Arquivo ou pasta ausente: $item"
+              echo "Arquivo obrigatório ausente: $item"
               exit 1
             fi
             cp -R "$item" www/
+          done
+
+          for item in icons vendor; do
+            if [ -e "$item" ]; then
+              cp -R "$item" www/
+            else
+              echo "Aviso: $item não encontrado; ignorando."
+            fi
           done
 
       - name: Adicionar Android
@@ -56,3 +66,4 @@ jobs:
         with:
           name: mangasGST-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
