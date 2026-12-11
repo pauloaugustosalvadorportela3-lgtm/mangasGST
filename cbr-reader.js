@@ -229,25 +229,6 @@ async function prefetchNextPage(index) {
 }
 
 // ------------------------------------------
-// Ajuste da página à área visível
-// ------------------------------------------
-
-function fitCbrPageToViewport() {
-  if (!pageImage.naturalWidth || !pageImage.naturalHeight) return;
-
-  const availableWidth = Math.max(1, viewport.clientWidth - 16);
-  const availableHeight = Math.max(1, viewport.clientHeight - 16);
-
-  const scale = Math.min(
-    availableWidth / pageImage.naturalWidth,
-    availableHeight / pageImage.naturalHeight
-  );
-
-  pageImage.style.width = `${Math.round(pageImage.naturalWidth * scale)}px`;
-  pageImage.style.height = `${Math.round(pageImage.naturalHeight * scale)}px`;
-}
-
-// ------------------------------------------
 // Mostrar página
 // ------------------------------------------
 
@@ -272,20 +253,6 @@ async function showCbrPage(index, direction = 0) {
 
     pageImage.src = objectURL;
     pageImage.alt = `Página ${index + 1} de ${currentFileName}`;
-
-    // Aguarda as dimensões naturais para calcular o melhor encaixe.
-    if (typeof pageImage.decode === "function") {
-      await pageImage.decode();
-    } else if (!pageImage.complete) {
-      await new Promise((resolve, reject) => {
-        pageImage.onload = resolve;
-        pageImage.onerror = reject;
-      });
-    }
-
-    if (loadToken !== pageLoadToken) return;
-
-    fitCbrPageToViewport();
 
     pageImage.classList.remove("page-enter-from-left", "page-enter-from-right");
     void pageImage.offsetWidth;
@@ -503,16 +470,12 @@ export async function openCbrReader({
 // ------------------------------------------
 
 function goToNextPage() {
-  if (gestures.getZoom() > 1.05) return;
-
   if (currentPageIndex < pageEntries.length - 1) {
     showCbrPage(currentPageIndex + 1, 1);
   }
 }
 
 function goToPreviousPage() {
-  if (gestures.getZoom() > 1.05) return;
-
   if (currentPageIndex > 0) {
     showCbrPage(currentPageIndex - 1, -1);
   }
@@ -574,19 +537,9 @@ document.addEventListener("keydown", event => {
   // Não rouba as setas enquanto a pessoa digita o número da página.
   if (event.target === pageInput) return;
 
+  // Mantém a navegação por teclado desativada durante o zoom ampliado.
+  if (gestures.getZoom() > 1.05) return;
+
   if (event.key === "ArrowRight") goToNextPage();
   if (event.key === "ArrowLeft") goToPreviousPage();
-});
-
-// Recalcula o encaixe ao girar o celular ou redimensionar o leitor.
-let cbrResizeTimer = null;
-window.addEventListener("resize", () => {
-  if (modal.hidden || !pageImage.naturalWidth) return;
-
-  clearTimeout(cbrResizeTimer);
-  cbrResizeTimer = setTimeout(() => {
-    fitCbrPageToViewport();
-    gestures.reset();
-    applyZoomTransform(1, 0, 0);
-  }, 120);
 });

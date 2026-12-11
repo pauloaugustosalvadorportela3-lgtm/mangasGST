@@ -197,23 +197,28 @@ export function createViewerGestures({
       wasSingle &&
       start &&
       !wasPinching &&
-      zoom <= 1.05 &&
       event.type === "pointerup"
     ) {
       const deltaX = event.clientX - start.x;
       const deltaY = event.clientY - start.y;
       const elapsed = Date.now() - start.time;
+      const movement = Math.hypot(deltaX, deltaY);
       const minimumSwipe = elapsed < 250 ? 35 : 55;
 
-      if (
+      // Toques rápidos continuam virando páginas mesmo com zoom ampliado.
+      // Movimentos de arraste não são confundidos com toque.
+      if (movement < 10 && elapsed < 350) {
+        const rect = viewport.getBoundingClientRect();
+        const ratio = rect.width > 0
+          ? (event.clientX - rect.left) / rect.width
+          : 0.5;
+        action = () => onTap && onTap(Math.max(0, Math.min(1, ratio)));
+      } else if (
+        zoom <= 1.05 &&
         Math.abs(deltaX) >= minimumSwipe &&
         Math.abs(deltaX) > Math.abs(deltaY) * 1.2
       ) {
         action = () => onSwipe && onSwipe(deltaX < 0 ? 1 : -1);
-      } else if (Math.hypot(deltaX, deltaY) < 10 && elapsed < 350) {
-        const rect = viewport.getBoundingClientRect();
-        const ratio = (event.clientX - rect.left) / rect.width;
-        action = () => onTap && onTap(ratio);
       }
     }
 
