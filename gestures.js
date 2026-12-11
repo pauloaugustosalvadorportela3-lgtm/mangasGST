@@ -24,6 +24,12 @@ export function createViewerGestures({
   let panLast = null;
   let pinch = null;
   let isPinching = false;
+  let pendingTapTimer = null;
+  let pendingTap = null;
+
+  const DOUBLE_TAP_DELAY = 280;
+  const DOUBLE_TAP_DISTANCE = 48;
+  const DOUBLE_TAP_ZOOM = 2.2;
 
   const clampZoom = value => Math.min(maxZoom, Math.max(1, value));
 
@@ -41,6 +47,9 @@ export function createViewerGestures({
     panLast = null;
     pinch = null;
     isPinching = false;
+    clearTimeout(pendingTapTimer);
+    pendingTapTimer = null;
+    pendingTap = null;
 
     commit();
   }
@@ -134,6 +143,48 @@ export function createViewerGestures({
     commit();
   }
 
+  function handleTap(point) {
+    const now = Date.now();
+
+    if (pendingTap) {
+      const distance = Math.hypot(
+        point.x - pendingTap.x,
+        point.y - pendingTap.y
+      );
+      const elapsed = now - pendingTap.time;
+
+      if (elapsed <= DOUBLE_TAP_DELAY && distance <= DOUBLE_TAP_DISTANCE) {
+        clearTimeout(pendingTapTimer);
+        pendingTapTimer = null;
+        pendingTap = null;
+
+        // Dois toques: amplia no ponto tocado; se já estiver ampliado, retorna.
+        if (zoom > 1.05) {
+          setZoom(1);
+        } else {
+          setZoom(DOUBLE_TAP_ZOOM, point);
+        }
+        return;
+      }
+
+      // Dois toques distantes são tratados como toques simples independentes.
+      clearTimeout(pendingTapTimer);
+      const previousTap = pendingTap;
+      pendingTap = null;
+      if (onTap) onTap(previousTap.x / Math.max(1, viewport.clientWidth));
+    }
+
+    pendingTap = { ...point, time: now };
+    pendingTapTimer = setTimeout(() => {
+      const tap = pendingTap;
+      pendingTap = null;
+      pendingTapTimer = null;
+      if (tap && onTap) {
+        onTap(tap.x / Math.max(1, viewport.clientWidth));
+      }
+    }, DOUBLE_TAP_DELAY);
+  }
+
   function handleDown(event) {
     if (!isActive()) return;
 
@@ -152,6 +203,10 @@ export function createViewerGestures({
       panLast = { x: event.clientX, y: event.clientY };
       isPinching = false;
     } else if (pointers.size === 2) {
+      // Um segundo dedo iniciando pinça não deve disparar um toque simples pendente.
+      clearTimeout(pendingTapTimer);
+      pendingTapTimer = null;
+      pendingTap = null;
       beginPinch();
     }
   }
@@ -209,10 +264,11 @@ export function createViewerGestures({
       // Movimentos de arraste não são confundidos com toque.
       if (movement < 10 && elapsed < 350) {
         const rect = viewport.getBoundingClientRect();
-        const ratio = rect.width > 0
-          ? (event.clientX - rect.left) / rect.width
-          : 0.5;
-        action = () => onTap && onTap(Math.max(0, Math.min(1, ratio)));
+        const point = {
+          x: Math.max(0, Math.min(viewport.clientWidth, event.clientX - rect.left)),
+          y: Math.max(0, Math.min(viewport.clientHeight, event.clientY - rect.top))
+        };
+        action = () => handleTap(point);
       } else if (
         zoom <= 1.05 &&
         Math.abs(deltaX) >= minimumSwipe &&
