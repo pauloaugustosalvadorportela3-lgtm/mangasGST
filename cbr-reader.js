@@ -31,7 +31,11 @@ const nextButton = $("nextPage");
 const zoomOutButton = $("zoomOut");
 const zoomInButton = $("zoomIn");
 const fullscreenButton = $("fullscreenReader");
-const mangaModeButton = $("mangaMode");
+const settingsButton = $("cbrReadingSettingsBtn");
+const settingsModal = $("cbrReadingSettings");
+const settingsApply = $("cbrReadingApply");
+const settingsCancel = $("cbrReadingCancel");
+const settingsOptions = [...document.querySelectorAll('input[name="cbrReadingMode"]')];
 
 // ------------------------------------------
 // Estado
@@ -154,13 +158,19 @@ function updateReaderControls() {
 }
 
 function updateReadingModeControl() {
-  mangaModeButton.textContent = mangaMode ? "›" : "‹";
-  mangaModeButton.classList.toggle("is-active", mangaMode);
-  mangaModeButton.setAttribute("aria-pressed", String(mangaMode));
-  mangaModeButton.setAttribute("aria-label", mangaMode ? "Desativar modo mangá" : "Ativar modo mangá");
-  mangaModeButton.title = mangaMode ? "Modo mangá ativado" : "Ativar modo mangá";
   previousButton.textContent = mangaMode ? "›" : "‹";
   nextButton.textContent = mangaMode ? "‹" : "›";
+  settingsButton.classList.toggle("is-active", mangaMode);
+  settingsButton.setAttribute("aria-pressed", String(mangaMode));
+} 
+
+function openReadingSettings() {
+  settingsOptions.forEach(option => { option.checked = (option.value === (mangaMode ? "rtl" : "ltr")); });
+  settingsModal.hidden = false;
+}
+
+function closeReadingSettings() {
+  settingsModal.hidden = true;
 }
 
 // ------------------------------------------
@@ -568,10 +578,18 @@ pageInput.addEventListener("change", () => {
   showCbrPage(targetIndex, targetIndex >= currentPageIndex ? 1 : -1);
 });
 
-mangaModeButton.addEventListener("click", () => {
-  mangaMode = !mangaMode;
+settingsButton.addEventListener("click", openReadingSettings);
+settingsCancel.addEventListener("click", closeReadingSettings);
+settingsModal.addEventListener("click", event => {
+  if (event.target === settingsModal) closeReadingSettings();
+});
+settingsApply.addEventListener("click", () => {
+  const selected = settingsOptions.find(option => option.checked);
+  if (!selected) return;
+  mangaMode = selected.value === "rtl";
   localStorage.setItem(READING_MODE_KEY, mangaMode ? "rtl" : "ltr");
   updateReadingModeControl();
+  closeReadingSettings();
 });
 
 fullscreenButton.addEventListener("click", async () => {

@@ -205,10 +205,6 @@
 
         <div class="reader-floating-controls" role="group" aria-label="Controles do leitor CBR">
           <div class="reader-toolbar">
-            <button id="mangaMode" class="reading-mode-button" type="button"
-              aria-label="Ativar modo mangá" aria-pressed="false"
-              title="Ativar modo mangá">‹</button>
-
             <button id="prevPage" type="button" disabled
               aria-label="Página anterior" title="Página anterior">‹</button>
 
@@ -271,6 +267,23 @@
           Deslize ou toque nas bordas da página para avançar e voltar
         </p>
 
+        <button id="cbrReadingSettingsBtn" class="reader-settings-fab" type="button"
+          aria-label="Configurações de leitura" title="Configurações de leitura">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Z"/><path d="m19.4 13.5 1.1.9-1.1 1.9-1.4-.5a7.8 7.8 0 0 1-1.5.9l-.2 1.5h-2.2l-.4-1.4a7.7 7.7 0 0 1-1.7 0l-.7 1.3-2-.8.2-1.5a7.8 7.8 0 0 1-1.2-1.3l-1.5.2-.7-2.1 1.2-.9a7.6 7.6 0 0 1-.1-1.7L6 9.3l.8-2 1.5.2a7.7 7.7 0 0 1 1.3-1.2l-.1-1.5 2.1-.7.9 1.2a7.6 7.6 0 0 1 1.7-.1l.8-1.3 2 .8-.2 1.5a7.7 7.7 0 0 1 1.2 1.3l1.5-.1.7 2.1-1.2.9a7.6 7.6 0 0 1 .1 1.7Z"/></svg>
+        </button>
+
+        <div class="reading-settings-backdrop" id="cbrReadingSettings" hidden>
+          <section class="reading-settings-dialog" role="dialog" aria-modal="true" aria-labelledby="cbrReadingSettingsTitle">
+            <h3 id="cbrReadingSettingsTitle">Modo de leitura</h3>
+            <label class="reading-mode-option"><input type="radio" name="cbrReadingMode" value="ltr"><span class="reading-option-icon">◫</span><span>Padrão</span></label>
+            <label class="reading-mode-option"><input type="radio" name="cbrReadingMode" value="rtl"><span class="reading-option-icon">⇤</span><span>Direita para esquerda</span></label>
+            <div class="reading-settings-actions">
+              <button type="button" class="reading-cancel" id="cbrReadingCancel">CANCELAR</button>
+              <button type="button" class="reading-apply" id="cbrReadingApply">APLICAR</button>
+            </div>
+          </section>
+        </div>
+
       </div>
     </div>
 
@@ -295,10 +308,6 @@
         </header>
 
         <div class="pdf-reader-toolbar" role="group" aria-label="Controles do leitor PDF">
-          <button id="pdfMangaMode" class="reading-mode-button" type="button"
-            aria-label="Ativar modo mangá" aria-pressed="false"
-            title="Ativar modo mangá">‹</button>
-
           <button id="pdfPrevPage" type="button" disabled
             aria-label="Página anterior" title="Página anterior">‹</button>
 
@@ -352,6 +361,23 @@
         <p class="pdf-reader-hint">
           Deslize ou toque nas bordas da página para avançar e voltar
         </p>
+
+        <button id="pdfReadingSettingsBtn" class="reader-settings-fab" type="button"
+          aria-label="Configurações de leitura" title="Configurações de leitura">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Z"/><path d="m19.4 13.5 1.1.9-1.1 1.9-1.4-.5a7.8 7.8 0 0 1-1.5.9l-.2 1.5h-2.2l-.4-1.4a7.7 7.7 0 0 1-1.7 0l-.7 1.3-2-.8.2-1.5a7.8 7.8 0 0 1-1.2-1.3l-1.5.2-.7-2.1 1.2-.9a7.6 7.6 0 0 1-.1-1.7L6 9.3l.8-2 1.5.2a7.7 7.7 0 0 1 1.3-1.2l-.1-1.5 2.1-.7.9 1.2a7.6 7.6 0 0 1 1.7-.1l.8-1.3 2 .8-.2 1.5a7.7 7.7 0 0 1 1.2 1.3l1.5-.1.7 2.1-1.2.9a7.6 7.6 0 0 1 .1 1.7Z"/></svg>
+        </button>
+
+        <div class="reading-settings-backdrop" id="pdfReadingSettings" hidden>
+          <section class="reading-settings-dialog" role="dialog" aria-modal="true" aria-labelledby="pdfReadingSettingsTitle">
+            <h3 id="pdfReadingSettingsTitle">Modo de leitura</h3>
+            <label class="reading-mode-option"><input type="radio" name="pdfReadingMode" value="ltr"><span class="reading-option-icon">◫</span><span>Padrão</span></label>
+            <label class="reading-mode-option"><input type="radio" name="pdfReadingMode" value="rtl"><span class="reading-option-icon">⇤</span><span>Direita para esquerda</span></label>
+            <div class="reading-settings-actions">
+              <button type="button" class="reading-cancel" id="pdfReadingCancel">CANCELAR</button>
+              <button type="button" class="reading-apply" id="pdfReadingApply">APLICAR</button>
+            </div>
+          </section>
+        </div>
 
       </div>
     </div>
