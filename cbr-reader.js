@@ -31,6 +31,7 @@ const nextButton = $("nextPage");
 const zoomOutButton = $("zoomOut");
 const zoomInButton = $("zoomIn");
 const fullscreenButton = $("fullscreenReader");
+const mangaModeButton = $("mangaMode");
 
 // ------------------------------------------
 // Estado
@@ -45,6 +46,8 @@ let pageLoadToken = 0;
 let fetchController = null;
 let releaseFocusTrap = null;
 let session = { onPageChange: null, onClose: null };
+const READING_MODE_KEY = "mangasgst-reading-direction";
+let mangaMode = localStorage.getItem(READING_MODE_KEY) === "rtl";
 
 const pageUrlCache = new Map();
 
@@ -92,12 +95,18 @@ const gestures = createViewerGestures({
   },
   apply: applyZoomTransform,
   onSwipe: direction => {
-    if (direction > 0) goToNextPage();
+    const advance = mangaMode ? direction < 0 : direction > 0;
+    if (advance) goToNextPage();
     else goToPreviousPage();
   },
   onTap: ratio => {
-    if (ratio < 0.3) goToPreviousPage();
-    else if (ratio > 0.7) goToNextPage();
+    if (!mangaMode) {
+      if (ratio < 0.3) goToPreviousPage();
+      else if (ratio > 0.7) goToNextPage();
+    } else {
+      if (ratio > 0.7) goToPreviousPage();
+      else if (ratio < 0.3) goToNextPage();
+    }
   }
 });
 
@@ -142,6 +151,16 @@ function updateReaderControls() {
 
   previousButton.disabled = displayedPage <= 1;
   nextButton.disabled = displayedPage >= total;
+}
+
+function updateReadingModeControl() {
+  mangaModeButton.textContent = mangaMode ? "›" : "‹";
+  mangaModeButton.classList.toggle("is-active", mangaMode);
+  mangaModeButton.setAttribute("aria-pressed", String(mangaMode));
+  mangaModeButton.setAttribute("aria-label", mangaMode ? "Desativar modo mangá" : "Ativar modo mangá");
+  mangaModeButton.title = mangaMode ? "Modo mangá ativado" : "Ativar modo mangá";
+  previousButton.textContent = mangaMode ? "›" : "‹";
+  nextButton.textContent = mangaMode ? "‹" : "›";
 }
 
 // ------------------------------------------
@@ -229,6 +248,25 @@ async function prefetchNextPage(index) {
 }
 
 // ------------------------------------------
+// Ajuste da página à área visível
+// ------------------------------------------
+
+function fitCbrPageToViewport() {
+  if (!pageImage.naturalWidth || !pageImage.naturalHeight) return;
+
+  const availableWidth = Math.max(1, viewport.clientWidth - 16);
+  const availableHeight = Math.max(1, viewport.clientHeight - 16);
+
+  const scale = Math.min(
+    availableWidth / pageImage.naturalWidth,
+    availableHeight / pageImage.naturalHeight
+  );
+
+  pageImage.style.width = `${Math.round(pageImage.naturalWidth * scale)}px`;
+  pageImage.style.height = `${Math.round(pageImage.naturalHeight * scale)}px`;
+}
+
+// ------------------------------------------
 // Mostrar página
 // ------------------------------------------
 
@@ -254,10 +292,25 @@ async function showCbrPage(index, direction = 0) {
     pageImage.src = objectURL;
     pageImage.alt = `Página ${index + 1} de ${currentFileName}`;
 
+    // Aguarda as dimensões naturais para calcular o melhor encaixe.
+    if (typeof pageImage.decode === "function") {
+      await pageImage.decode();
+    } else if (!pageImage.complete) {
+      await new Promise((resolve, reject) => {
+        pageImage.onload = resolve;
+        pageImage.onerror = reject;
+      });
+    }
+
+    if (loadToken !== pageLoadToken) return;
+
+    fitCbrPageToViewport();
+
     pageImage.classList.remove("page-enter-from-left", "page-enter-from-right");
     void pageImage.offsetWidth;
+    const visualDirection = mangaMode ? -direction : direction;
     pageImage.classList.add(
-      direction >= 0 ? "page-enter-from-right" : "page-enter-from-left"
+      visualDirection >= 0 ? "page-enter-from-right" : "page-enter-from-left"
     );
 
     pageImage.hidden = false;
@@ -354,6 +407,7 @@ export async function openCbrReader({
   if (!modal || !file) return;
 
   resetReaderState();
+  updateReadingModeControl();
 
   session = { onPageChange, onClose };
   currentFileName = file.name;
@@ -470,12 +524,16 @@ export async function openCbrReader({
 // ------------------------------------------
 
 function goToNextPage() {
+  if (gestures.getZoom() > 1.05) return;
+
   if (currentPageIndex < pageEntries.length - 1) {
     showCbrPage(currentPageIndex + 1, 1);
   }
 }
 
 function goToPreviousPage() {
+  if (gestures.getZoom() > 1.05) return;
+
   if (currentPageIndex > 0) {
     showCbrPage(currentPageIndex - 1, -1);
   }
@@ -510,6 +568,12 @@ pageInput.addEventListener("change", () => {
   showCbrPage(targetIndex, targetIndex >= currentPageIndex ? 1 : -1);
 });
 
+mangaModeButton.addEventListener("click", () => {
+  mangaMode = !mangaMode;
+  localStorage.setItem(READING_MODE_KEY, mangaMode ? "rtl" : "ltr");
+  updateReadingModeControl();
+});
+
 fullscreenButton.addEventListener("click", async () => {
   try {
     if (!document.fullscreenElement) {
@@ -537,9 +601,24 @@ document.addEventListener("keydown", event => {
   // Não rouba as setas enquanto a pessoa digita o número da página.
   if (event.target === pageInput) return;
 
-  // Mantém a navegação por teclado desativada durante o zoom ampliado.
-  if (gestures.getZoom() > 1.05) return;
+  if (!mangaMode) {
+    if (event.key === "ArrowRight") goToNextPage();
+    if (event.key === "ArrowLeft") goToPreviousPage();
+  } else {
+    if (event.key === "ArrowRight") goToPreviousPage();
+    if (event.key === "ArrowLeft") goToNextPage();
+  }
+});
 
-  if (event.key === "ArrowRight") goToNextPage();
-  if (event.key === "ArrowLeft") goToPreviousPage();
+// Recalcula o encaixe ao girar o celular ou redimensionar o leitor.
+let cbrResizeTimer = null;
+window.addEventListener("resize", () => {
+  if (modal.hidden || !pageImage.naturalWidth) return;
+
+  clearTimeout(cbrResizeTimer);
+  cbrResizeTimer = setTimeout(() => {
+    fitCbrPageToViewport();
+    gestures.reset();
+    applyZoomTransform(1, 0, 0);
+  }, 120);
 });

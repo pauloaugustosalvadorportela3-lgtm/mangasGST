@@ -60,6 +60,7 @@ const fullscreenButton = $("pdfFullscreen");
 const previousButton = $("pdfPrevPage");
 const nextButton = $("pdfNextPage");
 const pageCounter = $("pdfPageCounter");
+const mangaModeButton = $("pdfMangaMode");
 
 // ------------------------------------------
 // Estado
@@ -89,6 +90,8 @@ let renderedQualityZoom = 1;
 
 let releaseFocusTrap = null;
 let session = { onPageChange: null, onClose: null };
+const READING_MODE_KEY = "mangasgst-reading-direction";
+let mangaMode = localStorage.getItem(READING_MODE_KEY) === "rtl";
 
 // ------------------------------------------
 // Zoom e gestos
@@ -112,13 +115,31 @@ const gestures = createViewerGestures({
     top: (viewport.clientHeight - baseHeight) / 2
   }),
   apply: applyTransform,
-  onSwipe: direction => goToPage(currentPage + direction, direction),
+  onSwipe: direction => {
+    const pageDirection = mangaMode ? -direction : direction;
+    goToPage(currentPage + pageDirection, pageDirection);
+  },
   onTap: ratio => {
-    if (ratio < 0.3) goToPage(currentPage - 1, -1);
-    else if (ratio > 0.7) goToPage(currentPage + 1, 1);
+    if (!mangaMode) {
+      if (ratio < 0.3) goToPage(currentPage - 1, -1);
+      else if (ratio > 0.7) goToPage(currentPage + 1, 1);
+    } else {
+      if (ratio > 0.7) goToPage(currentPage - 1, -1);
+      else if (ratio < 0.3) goToPage(currentPage + 1, 1);
+    }
   },
   onGestureEnd: () => scheduleQualityRender()
 });
+
+function updateReadingModeControl() {
+  mangaModeButton.textContent = mangaMode ? "›" : "‹";
+  mangaModeButton.classList.toggle("is-active", mangaMode);
+  mangaModeButton.setAttribute("aria-pressed", String(mangaMode));
+  mangaModeButton.setAttribute("aria-label", mangaMode ? "Desativar modo mangá" : "Ativar modo mangá");
+  mangaModeButton.title = mangaMode ? "Modo mangá ativado" : "Ativar modo mangá";
+  previousButton.textContent = mangaMode ? "›" : "‹";
+  nextButton.textContent = mangaMode ? "‹" : "›";
+}
 
 function changeZoom(amount) {
   gestures.setZoom(gestures.getZoom() + amount);
@@ -261,8 +282,9 @@ async function renderCurrentPage(direction = 0) {
 
     wrapper.classList.remove("pdf-enter-from-left", "pdf-enter-from-right");
     void wrapper.offsetWidth;
+    const visualDirection = mangaMode ? -direction : direction;
     wrapper.classList.add(
-      direction < 0 ? "pdf-enter-from-left" : "pdf-enter-from-right"
+      visualDirection < 0 ? "pdf-enter-from-left" : "pdf-enter-from-right"
     );
 
     updateNavigation();
@@ -448,6 +470,7 @@ export async function openPdfReader({
   if (!modal || !url) return;
 
   teardown();
+  updateReadingModeControl();
 
   const token = openToken;
 
@@ -529,6 +552,12 @@ nextButton.addEventListener("click", () => {
 zoomInButton.addEventListener("click", () => changeZoom(0.2));
 zoomOutButton.addEventListener("click", () => changeZoom(-0.2));
 
+mangaModeButton.addEventListener("click", () => {
+  mangaMode = !mangaMode;
+  localStorage.setItem(READING_MODE_KEY, mangaMode ? "rtl" : "ltr");
+  updateReadingModeControl();
+});
+
 fullscreenButton.addEventListener("click", async () => {
   try {
     if (!document.fullscreenElement) {
@@ -555,8 +584,13 @@ document.addEventListener("keydown", event => {
 
   if (gestures.getZoom() > 1.05) return;
 
-  if (event.key === "ArrowRight") goToPage(currentPage + 1, 1);
-  if (event.key === "ArrowLeft") goToPage(currentPage - 1, -1);
+  if (!mangaMode) {
+    if (event.key === "ArrowRight") goToPage(currentPage + 1, 1);
+    if (event.key === "ArrowLeft") goToPage(currentPage - 1, -1);
+  } else {
+    if (event.key === "ArrowRight") goToPage(currentPage - 1, -1);
+    if (event.key === "ArrowLeft") goToPage(currentPage + 1, 1);
+  }
 });
 
 // Recalcula o tamanho-base quando a orientação ou a área do leitor mudar.

@@ -1453,3 +1453,11 @@ html:has(body.reader-open) { overflow: hidden; }
   .sort-field { justify-content: space-between; }
   .continue-list { grid-template-columns: 1fr; }
 }
+
+
+/* Alternância entre leitura ocidental e oriental */
+.reading-mode-button.is-active {
+  background: var(--accent) !important;
+  color: #08121e !important;
+  border-color: var(--accent) !important;
+}
