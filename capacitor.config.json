@@ -1,8 +1,0 @@
-{
-  "appId": "com.mangasgst.app",
-  "appName": "mangasGST",
-  "webDir": "www",
-  "server": {
-    "androidScheme": "https"
-  }
-}
