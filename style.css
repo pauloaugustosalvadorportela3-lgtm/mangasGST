@@ -1463,27 +1463,29 @@ html:has(body.reader-open) { overflow: hidden; }
 }
 
 
-/* Configurações de direção de leitura */
+/* Botão de configurações integrado à barra do leitor */
 .reader-settings-fab {
-  position: absolute;
-  z-index: 45;
-  right: 22px;
-  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  position: static;
+  z-index: auto;
+  flex: 0 0 36px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 46px;
-  height: 46px;
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
+  min-height: 36px;
+  margin-left: 2px;
   padding: 0;
   border: 1px solid var(--border);
-  border-radius: 50%;
-  background: rgba(16, 30, 45, .94);
+  border-radius: 11px;
+  background: rgba(8, 18, 30, .92);
   color: var(--text);
-  box-shadow: 0 8px 25px rgba(0,0,0,.4);
+  box-shadow: none;
 }
 .reader-settings-fab svg {
-  width: 19px;
-  height: 19px;
+  width: 18px;
+  height: 18px;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.8;
