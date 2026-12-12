@@ -1,5 +1,5 @@
 // ==========================================
-// CATÁLOGO — mangasGST
+// CATÁLOGO — QuadrinhosGST
 // ------------------------------------------
 // Campos de cada obra:
 //   id        identificador único (sem espaços)

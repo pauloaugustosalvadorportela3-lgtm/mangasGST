@@ -114,7 +114,7 @@ async function fetchStorageFiles(prefix) {
 // Lista os arquivos de uma pasta, com cache de sessão.
 // Se a rede falhar e existir cache antigo, usa o cache.
 export async function listStorageFiles(prefix, { force = false } = {}) {
-  const cacheKey = `mangasgst:files:v1:${prefix}`;
+  const cacheKey = `quadrinhosgst:files:v1:${prefix}`;
   const cached = readJSON(cacheKey, null, "session");
   const isFresh =
     cached &&

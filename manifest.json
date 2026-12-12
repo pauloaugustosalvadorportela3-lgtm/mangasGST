@@ -1,6 +1,6 @@
 {
-  "name": "mangasGST — Sua biblioteca digital",
-  "short_name": "mangasGST",
+  "name": "QuadrinhosGST — Sua biblioteca digital",
+  "short_name": "QuadrinhosGST",
   "description": "Biblioteca digital de mangás e HQs com leitor próprio.",
   "lang": "pt-BR",
   "start_url": "./",

@@ -1,8 +1,8 @@
 {
-  "name": "mangasgst",
+  "name": "quadrinhosgst",
   "version": "1.0.0",
   "private": true,
-  "description": "mangasGST - Biblioteca digital",
+  "description": "QuadrinhosGST - Biblioteca digital",
   "scripts": {
     "android:sync": "cap sync android"
   },

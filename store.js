@@ -4,8 +4,8 @@
 
 import { readJSON, writeJSON } from "./utils.js";
 
-const PROGRESS_KEY = "mangasgst:progress:v1";
-const FAVORITES_KEY = "mangasgst:favorites:v1";
+const PROGRESS_KEY = "quadrinhosgst:progress:v1";
+const FAVORITES_KEY = "quadrinhosgst:favorites:v1";
 const MAX_PROGRESS_ENTRIES = 40;
 
 // ------------------------------------------

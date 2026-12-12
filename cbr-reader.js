@@ -1,5 +1,5 @@
 // ==========================================
-// LEITOR CBR — mangasGST
+// LEITOR CBR — QuadrinhosGST
 // Página por página, com zoom, retomada e download com progresso.
 // ==========================================
 
@@ -50,7 +50,7 @@ let pageLoadToken = 0;
 let fetchController = null;
 let releaseFocusTrap = null;
 let session = { onPageChange: null, onClose: null };
-const READING_MODE_KEY = "mangasgst-reading-direction";
+const READING_MODE_KEY = "quadrinhosgst-reading-direction";
 let mangaMode = localStorage.getItem(READING_MODE_KEY) === "rtl";
 
 const pageUrlCache = new Map();

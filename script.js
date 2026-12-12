@@ -1,5 +1,5 @@
 // ==========================================
-// MANGASGST — catálogo, detalhes da obra, favoritos e retomada
+// QUADRINHOSGST — catálogo, detalhes da obra, favoritos e retomada
 // ==========================================
 
 import { CATALOG } from "./catalog.js";
@@ -269,7 +269,7 @@ function cardMarkup(work) {
           <span class="cover-small">${escapeHTML(work.author)}</span>
           <span class="cover-title">${escapeHTML(work.title)}</span>
           <span class="cover-number">${escapeHTML(work.year || "")}</span>
-          <span class="cover-bottom">MANGASGST</span>
+          <span class="cover-bottom">QUADRINHOSGST</span>
         </div>
 
         ${coverImageMarkup(work)}
@@ -592,7 +592,7 @@ function showWork(id) {
   workSynopsis.textContent = work.synopsis || "";
   setWorkCover(workCover, work);
 
-  document.title = `${work.title} — mangasGST`;
+  document.title = `${work.title} — QuadrinhosGST`;
 
   workDetails.hidden = false;
 

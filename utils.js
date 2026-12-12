@@ -1,5 +1,5 @@
 // ==========================================
-// UTILITÁRIOS COMPARTILHADOS — mangasGST
+// UTILITÁRIOS COMPARTILHADOS — QuadrinhosGST
 // ==========================================
 
 export function escapeHTML(value) {
@@ -138,3 +138,27 @@ export function trapFocus(container, initialFocus = null) {
 
   return () => document.removeEventListener("keydown", handleKeydown);
 }
+
+// ------------------------------------------
+// Migração do nome antigo (mangasGST → QuadrinhosGST)
+// Copia progresso, favoritos e modo de leitura salvos antes da troca de nome.
+// ------------------------------------------
+(function migrateLegacyStorage() {
+  const legacyKeys = {
+    "mangasgst:progress:v1": "quadrinhosgst:progress:v1",
+    "mangasgst:favorites:v1": "quadrinhosgst:favorites:v1",
+    "mangasgst-reading-direction": "quadrinhosgst-reading-direction"
+  };
+
+  try {
+    for (const [oldKey, newKey] of Object.entries(legacyKeys)) {
+      const value = localStorage.getItem(oldKey);
+      if (value !== null && localStorage.getItem(newKey) === null) {
+        localStorage.setItem(newKey, value);
+      }
+      localStorage.removeItem(oldKey);
+    }
+  } catch {
+    // localStorage indisponível: nada a migrar.
+  }
+})();

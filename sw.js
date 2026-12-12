@@ -1,11 +1,11 @@
 // ==========================================
-// SERVICE WORKER — mangasGST
+// SERVICE WORKER — QuadrinhosGST
 // Arquivos do site: rede primeiro, cache como reserva (offline).
 // Bibliotecas de CDN e fontes: cache com atualização em segundo plano.
 // O Supabase (listas e arquivos grandes) nunca passa pelo cache.
 // ==========================================
 
-const CACHE_NAME = "mangasgst-v1";
+const CACHE_NAME = "quadrinhosgst-v1";
 
 const APP_SHELL = [
   "./",

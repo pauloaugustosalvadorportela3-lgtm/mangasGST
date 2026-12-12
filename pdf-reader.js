@@ -1,5 +1,5 @@
 // ==========================================
-// LEITOR PDF — mangasGST
+// LEITOR PDF — QuadrinhosGST
 // Página única, zoom com resolução adaptativa, retomada de leitura.
 // ==========================================
 
@@ -94,7 +94,7 @@ let renderedQualityZoom = 1;
 
 let releaseFocusTrap = null;
 let session = { onPageChange: null, onClose: null };
-const READING_MODE_KEY = "mangasgst-reading-direction";
+const READING_MODE_KEY = "quadrinhosgst-reading-direction";
 let mangaMode = localStorage.getItem(READING_MODE_KEY) === "rtl";
 
 // ------------------------------------------
