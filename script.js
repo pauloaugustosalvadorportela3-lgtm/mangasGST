@@ -25,8 +25,8 @@ import {
   isFavorite,
   toggleFavorite
 } from "./store.js";
-import { openCbrReader } from "./cbr-reader.js";
-import { openPdfReader } from "./pdf-reader.js";
+import { closeCbrReader, openCbrReader } from "./cbr-reader.js";
+import { closePdfReader, openPdfReader } from "./pdf-reader.js";
 
 // ==========================================
 // DADOS
@@ -58,6 +58,7 @@ let activeWork = null;
 let renderedKey = "";
 let lastTrigger = null;
 let lastTriggerPartId = null;
+let activeReaderType = null;
 
 const partRegistry = new Map();
 let nextPartId = 0;
@@ -705,6 +706,7 @@ function openPart(part, trigger = null) {
   };
 
   const onClose = () => {
+    activeReaderType = null;
     renderContinue();
 
     // Atualiza o rótulo "Continuar parte" dos botões da obra aberta.
@@ -714,6 +716,8 @@ function openPart(part, trigger = null) {
 
     restoreFocus();
   };
+
+  activeReaderType = part.type;
 
   if (part.type === "cbr") {
     openCbrReader({
@@ -852,6 +856,47 @@ document.addEventListener("click", event => {
     setMenuOpen(false);
   }
 });
+
+// ==========================================
+// BOTÃO VOLTAR DO ANDROID (CAPACITOR)
+ // ==========================================
+
+async function setupAndroidBackButton() {
+  // O site continua funcionando normalmente no navegador.
+  // Este listener é ativado somente dentro do aplicativo Android.
+  if (window.Capacitor?.getPlatform?.() !== "android") return;
+
+  try {
+    // Carrega o plugin App sem exigir um bundler no projeto estático.
+    const { App } = await import(
+      "https://cdn.jsdelivr.net/npm/@capacitor/app@8.0.0/+esm"
+    );
+
+    await App.addListener("backButton", ({ canGoBack }) => {
+      // Primeiro: se um leitor estiver aberto, fecha apenas o leitor.
+      if (activeReaderType === "cbr") {
+        closeCbrReader();
+        return;
+      }
+
+      if (activeReaderType === "pdf") {
+        closePdfReader();
+        return;
+      }
+
+      // Fora do leitor, mantém a navegação normal do aplicativo.
+      if (canGoBack) {
+        window.history.back();
+      } else {
+        App.exitApp();
+      }
+    });
+  } catch (error) {
+    console.error("Não foi possível configurar o botão voltar:", error);
+  }
+}
+
+setupAndroidBackButton();
 
 // ==========================================
 // APLICATIVO INSTALÁVEL (PWA)
