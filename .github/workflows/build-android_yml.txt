@@ -1,0 +1,69 @@
+
+name: Build QuadrinhosGST APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar projeto
+        uses: actions/checkout@v4
+
+      - name: Configurar Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Configurar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Instalar dependências
+        run: npm install
+
+      - name: Preparar arquivos do site
+        run: |
+          mkdir -p www
+
+          for item in index.html style.css script.js utils.js api.js store.js gestures.js cbr-reader.js pdf-reader.js catalog.js manifest.json sw.js; do
+            if [ ! -e "$item" ]; then
+              echo "Arquivo obrigatório ausente: $item"
+              exit 1
+            fi
+            cp -R "$item" www/
+          done
+
+          for item in icons vendor; do
+            if [ -e "$item" ]; then
+              cp -R "$item" www/
+            else
+              echo "Aviso: $item não encontrado; ignorando."
+            fi
+          done
+
+      - name: Adicionar Android
+        run: npx cap add android
+
+      - name: Sincronizar Capacitor
+        run: npx cap sync android
+
+      - name: Gerar APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Disponibilizar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: QuadrinhosGST-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
